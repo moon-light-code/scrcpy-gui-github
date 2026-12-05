@@ -1,0 +1,3025 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>SCRCPY GUI // GitHub Edition</title>
+<style>
+  :root {
+    --bg-main: #08080c;
+    --bg-card: #101018;
+    --bg-elevated: #161622;
+    --bg-input: #0b0b12;
+    --border: #1f1f2e;
+    --border-strong: #2c2c40;
+    --text-primary: #f3f4f8;
+    --text-secondary: #989ab0;
+    --text-muted: #5d5f75;
+    --accent: #8b5cf6;
+    --accent-hover: #7c3aed;
+    --accent-soft: rgba(139, 92, 246, 0.16);
+    --accent-glow: rgba(139, 92, 246, 0.35);
+    --green: #10b981;
+    --green-soft: rgba(16, 185, 129, 0.14);
+    --red: #ef4444;
+    --red-soft: rgba(239, 68, 68, 0.15);
+    --amber: #f59e0b;
+    --amber-soft: rgba(245, 158, 11, 0.15);
+    --radius: 12px;
+    --radius-sm: 8px;
+    --font-sans: "Segoe UI", -apple-system, BlinkMacSystemFont, Inter, Roboto, sans-serif;
+    --font-mono: "Cascadia Code", Consolas, "Courier New", monospace;
+  }
+
+  body.theme-oled {
+    --bg-main: #020204;
+    --bg-card: #09090d;
+    --bg-elevated: #111119;
+    --bg-input: #050508;
+    --border: #181824;
+  }
+
+  body.theme-light {
+    --bg-main: #f1f3f8;
+    --bg-card: #ffffff;
+    --bg-elevated: #f7f8fc;
+    --bg-input: #eef1f7;
+    --border: #dde2ee;
+    --border-strong: #c8d0e2;
+    --text-primary: #141625;
+    --text-secondary: #535870;
+    --text-muted: #7c829b;
+  }
+
+  * {
+    box-sizing: border-box;
+    user-select: none;
+  }
+
+  input, select, textarea, .selectable {
+    user-select: text;
+  }
+
+  html, body {
+    margin: 0;
+    padding: 0;
+    width: 100%;
+    height: 100%;
+    background: var(--bg-main);
+    color: var(--text-primary);
+    font-family: var(--font-sans);
+    font-size: 13px;
+    overflow: hidden;
+  }
+
+  ::-webkit-scrollbar {
+    width: 6px;
+    height: 6px;
+  }
+  ::-webkit-scrollbar-track {
+    background: transparent;
+  }
+  ::-webkit-scrollbar-thumb {
+    background: var(--border-strong);
+    border-radius: 99px;
+  }
+  ::-webkit-scrollbar-thumb:hover {
+    background: var(--text-muted);
+  }
+
+  .app-shell {
+    display: flex;
+    flex-direction: column;
+    height: 100vh;
+    padding: 12px 16px 14px;
+    gap: 12px;
+  }
+
+  /* Header Bar */
+  .topbar {
+    display: grid;
+    grid-template-columns: 1fr auto 1fr;
+    align-items: center;
+    gap: 12px;
+    min-height: 46px;
+  }
+
+  .topbar-left {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    flex-wrap: wrap;
+  }
+
+  .pill-group {
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+    background: var(--bg-card);
+    border: 1px solid var(--border);
+    border-radius: 10px;
+    padding: 5px 10px;
+    height: 34px;
+  }
+
+  .pill-label {
+    font-size: 10px;
+    font-weight: 700;
+    letter-spacing: 0.08em;
+    color: var(--text-muted);
+    text-transform: uppercase;
+  }
+
+  .color-dots {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+  }
+
+  .color-dot {
+    width: 14px;
+    height: 14px;
+    border-radius: 50%;
+    border: 2px solid transparent;
+    cursor: pointer;
+    transition: transform 0.15s, border-color 0.15s;
+  }
+  .color-dot:hover { transform: scale(1.15); }
+  .color-dot.active {
+    border-color: #ffffff;
+    box-shadow: 0 0 0 2px var(--accent-soft);
+  }
+
+  .mode-switch {
+    display: inline-flex;
+    align-items: center;
+    gap: 2px;
+    background: var(--bg-card);
+    border: 1px solid var(--border);
+    border-radius: 10px;
+    padding: 3px;
+    height: 34px;
+  }
+
+  .mode-btn {
+    background: transparent;
+    border: none;
+    color: var(--text-muted);
+    width: 28px;
+    height: 26px;
+    border-radius: 7px;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    cursor: pointer;
+    transition: all 0.15s;
+  }
+  .mode-btn:hover { color: var(--text-primary); }
+  .mode-btn.active {
+    background: var(--accent-soft);
+    color: var(--accent);
+  }
+
+  .lang-select {
+    background: var(--bg-card);
+    border: 1px solid var(--border);
+    color: var(--text-secondary);
+    border-radius: 10px;
+    height: 34px;
+    padding: 0 10px;
+    font-size: 11px;
+    font-weight: 600;
+    letter-spacing: 0.04em;
+    cursor: pointer;
+    outline: none;
+  }
+
+  .topbar-center {
+    text-align: center;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+  }
+
+  .brand-row {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+  }
+
+  .brand-title {
+    font-size: 20px;
+    font-weight: 900;
+    letter-spacing: 0.04em;
+    line-height: 1;
+  }
+  .brand-title .accent { color: var(--accent); }
+
+  .version-pill {
+    background: var(--bg-elevated);
+    border: 1px solid var(--border-strong);
+    color: var(--text-secondary);
+    font-size: 10px;
+    font-weight: 700;
+    padding: 3px 8px;
+    border-radius: 6px;
+    letter-spacing: 0.06em;
+    display: inline-flex;
+    align-items: center;
+    gap: 5px;
+  }
+  .dot-live {
+    width: 6px;
+    height: 6px;
+    border-radius: 50%;
+    background: var(--green);
+    box-shadow: 0 0 8px var(--green);
+  }
+  .dot-live.warn {
+    background: var(--amber);
+    box-shadow: 0 0 8px var(--amber);
+  }
+
+  .brand-sub {
+    font-size: 9px;
+    font-weight: 600;
+    letter-spacing: 0.22em;
+    color: var(--text-muted);
+    margin-top: 4px;
+    text-transform: uppercase;
+  }
+
+  .topbar-right {
+    display: flex;
+    align-items: center;
+    justify-content: flex-end;
+    gap: 8px;
+  }
+
+  .github-pill {
+    display: inline-flex;
+    align-items: center;
+    gap: 7px;
+    background: var(--bg-card);
+    border: 1px solid var(--border-strong);
+    color: var(--text-primary);
+    border-radius: 10px;
+    height: 36px;
+    padding: 0 12px;
+    font-size: 11px;
+    font-weight: 700;
+    letter-spacing: 0.05em;
+    cursor: pointer;
+    transition: all 0.15s;
+    position: relative;
+  }
+  .github-pill:hover {
+    border-color: var(--accent);
+    background: var(--accent-soft);
+  }
+  .update-badge {
+    background: var(--accent);
+    color: #fff;
+    font-size: 9px;
+    padding: 2px 5px;
+    border-radius: 5px;
+    font-weight: 800;
+  }
+
+  .engine-pill {
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+    background: var(--bg-card);
+    border: 1px solid var(--border);
+    border-radius: 10px;
+    height: 36px;
+    padding: 0 10px;
+  }
+
+  .engine-text {
+    display: flex;
+    flex-direction: column;
+    line-height: 1.15;
+  }
+  .engine-label {
+    font-size: 9px;
+    font-weight: 700;
+    letter-spacing: 0.06em;
+    color: var(--text-muted);
+  }
+  .engine-status {
+    font-size: 10px;
+    font-weight: 800;
+    letter-spacing: 0.05em;
+    color: var(--green);
+  }
+  .engine-status.missing { color: var(--amber); }
+
+  .icon-btn {
+    background: var(--bg-card);
+    border: 1px solid var(--border);
+    color: var(--text-secondary);
+    width: 34px;
+    height: 34px;
+    border-radius: 9px;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    cursor: pointer;
+    transition: all 0.15s;
+  }
+  .icon-btn:hover {
+    border-color: var(--accent);
+    color: var(--text-primary);
+  }
+
+  /* Main 3-Column Grid */
+  .main-grid {
+    display: grid;
+    grid-template-columns: 285px 1fr 315px;
+    gap: 14px;
+    flex: 1;
+    min-height: 0;
+  }
+
+  .col {
+    display: flex;
+    flex-direction: column;
+    gap: 12px;
+    min-height: 0;
+  }
+
+  @property --neon-angle {
+    syntax: "<angle>";
+    initial-value: 0deg;
+    inherits: false;
+  }
+
+  @keyframes neonSpinLoop {
+    0%   { --neon-angle: 0deg; }
+    100% { --neon-angle: 360deg; }
+  }
+
+  .card {
+    position: relative;
+    background:
+      linear-gradient(var(--bg-card), var(--bg-card)) padding-box,
+      conic-gradient(
+        from var(--neon-angle),
+        var(--border) 0deg,
+        var(--border) 225deg,
+        var(--accent) 280deg,
+        #22d3ee 320deg,
+        var(--accent) 348deg,
+        var(--border) 360deg
+      ) border-box;
+    border: 1.5px solid transparent;
+    border-radius: var(--radius);
+    padding: 13px 14px;
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+    box-shadow: 0 0 22px -10px var(--accent-glow);
+    animation: neonSpinLoop 5.5s linear infinite;
+  }
+
+  .card-header {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+  }
+
+  .card-title {
+    display: flex;
+    align-items: center;
+    gap: 7px;
+    font-size: 11px;
+    font-weight: 800;
+    letter-spacing: 0.08em;
+    color: var(--text-secondary);
+    text-transform: uppercase;
+  }
+  .card-title svg { color: var(--accent); }
+
+  .badge-ready {
+    background: var(--bg-elevated);
+    border: 1px solid var(--border-strong);
+    color: var(--text-muted);
+    font-size: 9px;
+    font-weight: 800;
+    padding: 2px 7px;
+    border-radius: 5px;
+    letter-spacing: 0.06em;
+  }
+  .badge-ready.ok {
+    color: var(--green);
+    border-color: rgba(16, 185, 129, 0.35);
+    background: var(--green-soft);
+  }
+
+  /* Buttons */
+  .btn-mini {
+    background: var(--bg-elevated);
+    border: 1px solid var(--border-strong);
+    color: var(--text-secondary);
+    border-radius: 7px;
+    padding: 4px 9px;
+    font-size: 10px;
+    font-weight: 700;
+    letter-spacing: 0.05em;
+    cursor: pointer;
+    display: inline-flex;
+    align-items: center;
+    gap: 5px;
+    transition: all 0.15s;
+  }
+  .btn-mini:hover {
+    border-color: var(--accent);
+    color: var(--text-primary);
+  }
+  .btn-mini.danger {
+    color: #f87171;
+    border-color: rgba(239, 68, 68, 0.28);
+    background: rgba(239, 68, 68, 0.07);
+  }
+  .btn-mini.danger:hover {
+    background: var(--red-soft);
+    border-color: var(--red);
+  }
+  .btn-mini.accent-outline {
+    color: var(--accent);
+    border-color: rgba(139, 92, 246, 0.45);
+    background: var(--accent-soft);
+  }
+
+  /* Device Hub */
+  .device-list {
+    display: flex;
+    flex-direction: column;
+    justify-content: center;
+    gap: 7px;
+    min-height: 76px;
+    max-height: 155px;
+    overflow-y: auto;
+  }
+
+  .device-card {
+    background: var(--bg-input);
+    border: 1px solid var(--border);
+    border-radius: 10px;
+    padding: 9px 11px;
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    cursor: pointer;
+    transition: all 0.15s;
+  }
+  .device-card:hover { border-color: var(--border-strong); }
+  .device-card.selected {
+    border-color: var(--accent);
+    background: linear-gradient(135deg, var(--accent-soft), var(--bg-input));
+    box-shadow: 0 0 0 1px rgba(139, 92, 246, 0.25);
+  }
+
+  .device-icon {
+    width: 30px;
+    height: 30px;
+    border-radius: 8px;
+    background: var(--accent-soft);
+    color: var(--accent);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    flex-shrink: 0;
+  }
+
+  .device-meta {
+    flex: 1;
+    min-width: 0;
+  }
+  .device-name {
+    font-size: 12px;
+    font-weight: 700;
+    color: var(--text-primary);
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+  .device-sub {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    margin-top: 3px;
+    font-size: 10px;
+    font-weight: 700;
+  }
+  .status-ready { color: var(--green); }
+  .status-warn { color: var(--amber); }
+  .transport-tag {
+    background: var(--bg-elevated);
+    border: 1px solid var(--border);
+    color: var(--text-secondary);
+    padding: 1px 6px;
+    border-radius: 4px;
+    font-size: 9px;
+  }
+
+  .empty-device {
+    padding: 16px 10px;
+    text-align: center;
+    border: 1px dashed var(--border-strong);
+    border-radius: 10px;
+    color: var(--text-muted);
+    font-size: 11px;
+    line-height: 1.5;
+  }
+
+  .seg-tabs {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 6px;
+    background: var(--bg-input);
+    padding: 4px;
+    border-radius: 10px;
+    border: 1px solid var(--border);
+  }
+
+  .seg-tab {
+    border: none;
+    background: transparent;
+    color: var(--text-secondary);
+    height: 30px;
+    border-radius: 7px;
+    font-size: 11px;
+    font-weight: 800;
+    letter-spacing: 0.06em;
+    cursor: pointer;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 6px;
+    transition: all 0.15s;
+  }
+  .seg-tab.active {
+    background: var(--accent);
+    color: #ffffff;
+    box-shadow: 0 3px 12px var(--accent-glow);
+  }
+
+  .tip-box {
+    background: var(--bg-input);
+    border: 1px solid var(--border);
+    border-radius: 9px;
+    padding: 10px;
+    font-size: 11px;
+    color: var(--text-secondary);
+    line-height: 1.45;
+  }
+  .tip-title {
+    font-size: 10px;
+    font-weight: 800;
+    letter-spacing: 0.07em;
+    color: var(--accent);
+    margin-bottom: 4px;
+    display: flex;
+    align-items: center;
+    gap: 5px;
+  }
+
+  .wireless-panel {
+    display: flex;
+    flex-direction: column;
+    gap: 7px;
+  }
+
+  .input-row {
+    display: flex;
+    gap: 6px;
+  }
+
+  .text-input {
+    width: 100%;
+    background: var(--bg-input);
+    border: 1px solid var(--border-strong);
+    color: var(--text-primary);
+    border-radius: 8px;
+    padding: 7px 10px;
+    font-size: 11px;
+    font-family: var(--font-mono);
+    outline: none;
+    transition: border-color 0.15s;
+  }
+  .text-input:focus { border-color: var(--accent); }
+
+  /* Flash / Push Files Dropzone */
+  .dropzone-card {
+    position: relative;
+    flex: 1;
+    min-height: 150px;
+    background:
+      linear-gradient(var(--bg-card), var(--bg-card)) padding-box,
+      conic-gradient(
+        from var(--neon-angle),
+        var(--border-strong) 0deg,
+        var(--border-strong) 210deg,
+        var(--accent) 270deg,
+        #22d3ee 315deg,
+        var(--accent) 345deg,
+        var(--border-strong) 360deg
+      ) border-box;
+    border: 1.5px solid transparent;
+    border-radius: var(--radius);
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    gap: 8px;
+    text-align: center;
+    padding: 18px;
+    cursor: pointer;
+    box-shadow: 0 0 24px -10px var(--accent-glow);
+    animation: neonSpinLoop 4.5s linear infinite reverse;
+    transition: transform 0.18s, filter 0.18s;
+  }
+  .dropzone-card:hover, .dropzone-card.dragover {
+    filter: brightness(1.08);
+    box-shadow: 0 0 28px -4px var(--accent-glow);
+  }
+
+  .drop-icon {
+    width: 44px;
+    height: 44px;
+    border-radius: 50%;
+    background: var(--accent-soft);
+    color: var(--accent);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+  }
+  .drop-title {
+    font-size: 12px;
+    font-weight: 800;
+    letter-spacing: 0.06em;
+  }
+  .drop-sub {
+    font-size: 10px;
+    font-weight: 600;
+    letter-spacing: 0.06em;
+    color: var(--text-muted);
+  }
+
+  /* Center Column */
+  .source-grid {
+    display: grid;
+    grid-template-columns: repeat(3, 1fr);
+    gap: 8px;
+    background: var(--bg-input);
+    padding: 5px;
+    border-radius: 11px;
+    border: 1px solid var(--border);
+  }
+
+  .source-btn {
+    border: none;
+    background: transparent;
+    color: var(--text-secondary);
+    border-radius: 8px;
+    padding: 10px 8px;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    gap: 5px;
+    font-size: 10px;
+    font-weight: 800;
+    letter-spacing: 0.08em;
+    cursor: pointer;
+    transition: all 0.15s;
+  }
+  .source-btn:hover { color: var(--text-primary); }
+  .source-btn.active {
+    background: var(--accent);
+    color: #ffffff;
+    box-shadow: 0 4px 16px var(--accent-glow);
+  }
+
+  .input-enhance-box {
+    background: var(--bg-input);
+    border: 1px solid var(--border);
+    border-radius: 10px;
+    padding: 10px 12px;
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+  }
+
+  .enhance-title {
+    font-size: 10px;
+    font-weight: 800;
+    letter-spacing: 0.07em;
+    color: var(--text-secondary);
+    display: flex;
+    align-items: center;
+    gap: 6px;
+  }
+  .enhance-title svg { color: var(--accent); }
+  .enhance-sub {
+    font-size: 11px;
+    color: var(--text-muted);
+  }
+
+  .check-col {
+    display: flex;
+    flex-direction: row;
+    align-items: center;
+    justify-content: space-around;
+    flex-wrap: wrap;
+    gap: 12px;
+    padding: 3px 0;
+  }
+  .check-row {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 26px;
+    flex-wrap: wrap;
+  }
+
+  .chk-label {
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+    font-size: 11px;
+    font-weight: 700;
+    letter-spacing: 0.04em;
+    color: var(--text-secondary);
+    cursor: pointer;
+  }
+  .chk-label input[type="checkbox"] {
+    appearance: none;
+    -webkit-appearance: none;
+    width: 15px;
+    height: 15px;
+    border-radius: 4px;
+    border: 1.5px solid var(--border-strong);
+    background: var(--bg-card);
+    cursor: pointer;
+    position: relative;
+    transition: all 0.15s;
+  }
+  .chk-label input[type="checkbox"]:checked {
+    background: var(--accent);
+    border-color: var(--accent);
+  }
+  .chk-label input[type="checkbox"]:checked::after {
+    content: "";
+    position: absolute;
+    left: 4px;
+    top: 1px;
+    width: 4px;
+    height: 8px;
+    border: solid #fff;
+    border-width: 0 2px 2px 0;
+    transform: rotate(45deg);
+  }
+
+  .tag-muted {
+    font-size: 9px;
+    color: var(--text-muted);
+    font-weight: 700;
+    letter-spacing: 0.05em;
+  }
+  .tag-v4 {
+    background: var(--bg-elevated);
+    border: 1px solid var(--border-strong);
+    color: var(--text-muted);
+    font-size: 9px;
+    padding: 1px 5px;
+    border-radius: 4px;
+    font-weight: 800;
+  }
+
+  .config-grid-3 {
+    display: grid;
+    grid-template-columns: repeat(3, 1fr);
+    gap: 10px;
+  }
+  .config-grid-2 {
+    display: grid;
+    grid-template-columns: repeat(2, 1fr);
+    gap: 10px;
+  }
+
+  .field {
+    display: flex;
+    flex-direction: column;
+    gap: 5px;
+  }
+  .field-label {
+    font-size: 10px;
+    font-weight: 800;
+    letter-spacing: 0.07em;
+    color: var(--text-muted);
+    text-transform: uppercase;
+  }
+
+  .select-input {
+    background: var(--bg-input);
+    border: 1px solid var(--border);
+    color: var(--text-primary);
+    border-radius: 8px;
+    height: 34px;
+    padding: 0 10px;
+    font-size: 12px;
+    font-weight: 600;
+    outline: none;
+    cursor: pointer;
+  }
+  .select-input:focus { border-color: var(--accent); }
+
+  .contextual-bar {
+    background: var(--bg-input);
+    border: 1px solid var(--border-strong);
+    border-radius: 9px;
+    padding: 9px 11px;
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+  }
+
+  .bitrate-wrap {
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+  }
+  .bitrate-head {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+  }
+  .bitrate-val {
+    font-family: var(--font-mono);
+    font-size: 12px;
+    font-weight: 800;
+    color: var(--accent);
+  }
+
+  input[type="range"] {
+    -webkit-appearance: none;
+    width: 100%;
+    height: 5px;
+    border-radius: 99px;
+    background: var(--border-strong);
+    outline: none;
+    cursor: pointer;
+  }
+  input[type="range"]::-webkit-slider-thumb {
+    -webkit-appearance: none;
+    width: 16px;
+    height: 16px;
+    border-radius: 50%;
+    background: var(--accent);
+    box-shadow: 0 0 10px var(--accent-glow);
+    cursor: pointer;
+  }
+
+  .cli-preview {
+    background: var(--bg-input);
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    padding: 6px 10px;
+    font-family: var(--font-mono);
+    font-size: 10px;
+    color: var(--text-secondary);
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+  }
+  .cli-preview span {
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+
+  /* Mission Button */
+  .mission-row {
+    display: flex;
+    gap: 8px;
+    align-items: stretch;
+  }
+
+  .mission-btn {
+    position: relative;
+    flex: 1;
+    height: 46px;
+    border: 2px solid transparent;
+    border-radius: 11px;
+    background:
+      linear-gradient(90deg, var(--accent), var(--accent-hover)) padding-box,
+      conic-gradient(
+        from var(--neon-angle),
+        rgba(255,255,255,0.22) 0deg,
+        #22d3ee 90deg,
+        #ffffff 150deg,
+        var(--accent) 220deg,
+        #22d3ee 300deg,
+        rgba(255,255,255,0.22) 360deg
+      ) border-box;
+    color: #ffffff;
+    font-size: 13px;
+    font-weight: 900;
+    letter-spacing: 0.1em;
+    text-transform: uppercase;
+    cursor: pointer;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 9px;
+    box-shadow: 0 0 26px var(--accent-glow);
+    animation: neonSpinLoop 3s linear infinite;
+    transition: transform 0.12s, filter 0.15s;
+  }
+  .mission-btn:hover { filter: brightness(1.08); }
+  .mission-btn:active { transform: scale(0.99); }
+  .mission-btn:disabled {
+    opacity: 0.55;
+    cursor: not-allowed;
+  }
+
+  .stop-btn {
+    background: var(--red-soft);
+    border: 1px solid rgba(239, 68, 68, 0.45);
+    color: #fca5a5;
+    border-radius: 11px;
+    padding: 0 15px;
+    font-size: 11px;
+    font-weight: 800;
+    letter-spacing: 0.06em;
+    cursor: pointer;
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+  }
+  .stop-btn:hover {
+    background: var(--red);
+    color: #ffffff;
+  }
+
+  /* System Console */
+  .console-card {
+    flex: 1;
+    min-height: 120px;
+    display: flex;
+    flex-direction: column;
+  }
+  .console-body {
+    flex: 1;
+    min-height: 0;
+    overflow-y: auto;
+    background: var(--bg-input);
+    border: 1px solid var(--border);
+    border-radius: 9px;
+    padding: 9px 11px;
+    font-family: var(--font-mono);
+    font-size: 11px;
+    line-height: 1.55;
+    display: flex;
+    flex-direction: column;
+  }
+  .console-body:empty {
+    align-items: center;
+    justify-content: center;
+  }
+  .console-body:empty::before {
+    content: "Console ready // awaiting scrcpy mission...";
+    color: var(--text-muted);
+    font-size: 11px;
+    letter-spacing: 0.04em;
+  }
+  .log-line {
+    display: flex;
+    gap: 8px;
+    word-break: break-word;
+  }
+  .log-time { color: var(--text-muted); flex-shrink: 0; }
+  .log-cat { font-weight: 700; flex-shrink: 0; }
+  .log-cat.SYSTEM { color: var(--text-secondary); }
+  .log-cat.GITHUB { color: var(--accent); }
+  .log-cat.ADB { color: #38bdf8; }
+  .log-cat.SCRCPY { color: var(--green); }
+  .log-cat.SHORTCUT { color: var(--amber); }
+  .log-cat.ERROR { color: var(--red); }
+  .log-msg { color: var(--text-primary); opacity: 0.88; }
+
+  /* Right Column: Session Behavior */
+  .behavior-card {
+    flex: 1;
+    min-height: 0;
+    overflow-y: auto;
+    justify-content: space-between;
+  }
+
+  .toggle-list {
+    display: flex;
+    flex-direction: column;
+    flex: 1;
+    justify-content: space-evenly;
+    gap: 6px;
+  }
+
+  .toggle-row {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+    min-height: 24px;
+  }
+
+  .toggle-left {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    font-size: 11px;
+    font-weight: 700;
+    letter-spacing: 0.04em;
+    color: var(--text-secondary);
+  }
+  .toggle-left svg { color: var(--text-muted); flex-shrink: 0; }
+  .toggle-left.active-text { color: var(--text-primary); }
+
+  .help-q {
+    font-size: 10px;
+    color: var(--text-muted);
+    cursor: help;
+    position: relative;
+  }
+  .help-q:hover { color: var(--accent); }
+
+  .switch {
+    position: relative;
+    display: inline-block;
+    width: 34px;
+    height: 18px;
+    flex-shrink: 0;
+  }
+  .switch input {
+    opacity: 0;
+    width: 0;
+    height: 0;
+  }
+  .slider {
+    position: absolute;
+    cursor: pointer;
+    inset: 0;
+    background: var(--border-strong);
+    border-radius: 99px;
+    transition: 0.18s;
+  }
+  .slider::before {
+    position: absolute;
+    content: "";
+    height: 12px;
+    width: 12px;
+    left: 3px;
+    bottom: 3px;
+    background: #ffffff;
+    border-radius: 50%;
+    transition: 0.18s;
+  }
+  .switch input:checked + .slider {
+    background: var(--accent);
+    box-shadow: 0 0 10px var(--accent-glow);
+  }
+  .switch.record input:checked + .slider {
+    background: var(--red);
+    box-shadow: 0 0 10px rgba(239, 68, 68, 0.45);
+  }
+  .switch input:checked + .slider::before {
+    transform: translateX(16px);
+  }
+
+  .sub-audio-row {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+    padding-left: 22px;
+  }
+  .sub-audio-row .select-input {
+    height: 26px;
+    font-size: 10px;
+    padding: 0 7px;
+  }
+
+  .record-path-box {
+    margin-top: 4px;
+    padding-top: 8px;
+    border-top: 1px solid var(--border);
+    display: flex;
+    flex-direction: column;
+    gap: 5px;
+  }
+  .record-head {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+  }
+  .link-btn {
+    background: none;
+    border: none;
+    color: var(--accent);
+    font-size: 10px;
+    font-weight: 800;
+    letter-spacing: 0.06em;
+    cursor: pointer;
+    padding: 0;
+  }
+  .link-btn:hover { text-decoration: underline; }
+
+  /* Shortcuts Grid */
+  .shortcuts-grid {
+    display: grid;
+    grid-template-columns: repeat(4, 1fr);
+    gap: 7px;
+  }
+  .shortcut-tile {
+    background: var(--bg-input);
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    height: 48px;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    gap: 3px;
+    color: var(--text-secondary);
+    cursor: pointer;
+    transition: all 0.15s;
+  }
+  .shortcut-tile:hover {
+    border-color: var(--accent);
+    color: var(--text-primary);
+    background: var(--accent-soft);
+  }
+  .shortcut-tile span {
+    font-size: 10px;
+    font-weight: 800;
+    color: var(--text-muted);
+  }
+
+  /* GitHub Hub Modal */
+  .modal-backdrop {
+    position: fixed;
+    inset: 0;
+    background: rgba(4, 4, 8, 0.78);
+    backdrop-filter: blur(8px);
+    display: none;
+    align-items: center;
+    justify-content: center;
+    z-index: 900;
+    padding: 24px;
+  }
+  .modal-backdrop.open { display: flex; }
+
+  .modal-window {
+    width: min(1060px, 95vw);
+    height: min(740px, 90vh);
+    background: var(--bg-card);
+    border: 1px solid var(--border-strong);
+    border-radius: 16px;
+    display: flex;
+    flex-direction: column;
+    overflow: hidden;
+    box-shadow: 0 24px 80px rgba(0, 0, 0, 0.75);
+  }
+
+  .modal-header {
+    padding: 14px 18px;
+    border-bottom: 1px solid var(--border);
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+    background: var(--bg-elevated);
+  }
+  .modal-title {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    font-size: 13px;
+    font-weight: 800;
+    letter-spacing: 0.08em;
+  }
+  .modal-tabs {
+    display: flex;
+    gap: 6px;
+    padding: 10px 18px;
+    border-bottom: 1px solid var(--border);
+    background: var(--bg-card);
+  }
+  .modal-tab {
+    background: var(--bg-input);
+    border: 1px solid var(--border);
+    color: var(--text-secondary);
+    border-radius: 8px;
+    padding: 7px 14px;
+    font-size: 11px;
+    font-weight: 800;
+    letter-spacing: 0.05em;
+    cursor: pointer;
+  }
+  .modal-tab.active {
+    background: var(--accent);
+    border-color: var(--accent);
+    color: #fff;
+  }
+
+  .modal-body {
+    flex: 1;
+    min-height: 0;
+    overflow: hidden;
+    display: flex;
+    flex-direction: column;
+    padding: 16px 18px;
+    gap: 12px;
+  }
+
+  .gh-split {
+    flex: 1;
+    min-height: 0;
+    display: grid;
+    grid-template-columns: 320px 1fr;
+    gap: 14px;
+  }
+
+  .gh-list {
+    overflow-y: auto;
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+    padding-right: 4px;
+  }
+
+  .gh-item {
+    background: var(--bg-input);
+    border: 1px solid var(--border);
+    border-radius: 10px;
+    padding: 11px 12px;
+    cursor: pointer;
+    transition: all 0.15s;
+  }
+  .gh-item:hover { border-color: var(--border-strong); }
+  .gh-item.active {
+    border-color: var(--accent);
+    background: var(--accent-soft);
+  }
+
+  .gh-detail {
+    overflow-y: auto;
+    background: var(--bg-input);
+    border: 1px solid var(--border);
+    border-radius: 12px;
+    padding: 16px;
+    display: flex;
+    flex-direction: column;
+    gap: 12px;
+  }
+
+  .progress-bar-wrap {
+    background: var(--bg-input);
+    border: 1px solid var(--border-strong);
+    border-radius: 10px;
+    padding: 10px 12px;
+    display: none;
+    flex-direction: column;
+    gap: 6px;
+  }
+  .progress-bar-wrap.active { display: flex; }
+  .progress-track {
+    width: 100%;
+    height: 7px;
+    border-radius: 99px;
+    background: var(--border-strong);
+    overflow: hidden;
+  }
+  .progress-fill {
+    height: 100%;
+    width: 0%;
+    background: linear-gradient(90deg, var(--accent), #38bdf8);
+    transition: width 0.15s;
+  }
+
+  .asset-row {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 10px;
+    background: var(--bg-card);
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    padding: 8px 11px;
+  }
+
+  .changelog-box {
+    background: var(--bg-card);
+    border: 1px solid var(--border);
+    border-radius: 9px;
+    padding: 12px;
+    font-family: var(--font-mono);
+    font-size: 11px;
+    line-height: 1.55;
+    white-space: pre-wrap;
+    color: var(--text-secondary);
+    max-height: 240px;
+    overflow-y: auto;
+  }
+
+  .chip-row {
+    display: flex;
+    gap: 7px;
+    flex-wrap: wrap;
+  }
+  .chip-btn {
+    background: var(--bg-input);
+    border: 1px solid var(--border-strong);
+    color: var(--text-secondary);
+    border-radius: 99px;
+    padding: 5px 12px;
+    font-size: 11px;
+    font-weight: 700;
+    cursor: pointer;
+  }
+  .chip-btn:hover, .chip-btn.active {
+    border-color: var(--accent);
+    color: var(--text-primary);
+    background: var(--accent-soft);
+  }
+
+  .hidden { display: none !important; }
+
+  @media (max-width: 1180px) {
+    .main-grid {
+      grid-template-columns: 245px 1fr 270px;
+      gap: 10px;
+    }
+    .topbar {
+      grid-template-columns: auto 1fr auto;
+    }
+  }
+
+  @media (max-width: 960px) {
+    html, body { overflow-y: auto; }
+    .app-shell { height: auto; min-height: 100vh; }
+    .topbar {
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: space-between;
+    }
+    .topbar-center { order: -1; width: 100%; margin-bottom: 4px; }
+    .main-grid {
+      grid-template-columns: 1fr;
+    }
+    .gh-split {
+      grid-template-columns: 1fr;
+    }
+  }
+</style>
+</head>
+<body>
+<div class="app-shell">
+  <!-- TOPBAR -->
+  <header class="topbar">
+    <div class="topbar-left">
+      <div class="pill-group">
+        <span class="pill-label" data-i18n="theme">THEME</span>
+        <div class="color-dots" id="accentDots">
+          <button class="color-dot active" data-color="purple" style="background:#8b5cf6" title="Purple"></button>
+          <button class="color-dot" data-color="blue" style="background:#3b82f6" title="Blue"></button>
+          <button class="color-dot" data-color="slate" style="background:#64748b" title="Slate"></button>
+          <button class="color-dot" data-color="green" style="background:#10b981" title="Emerald"></button>
+          <button class="color-dot" data-color="red" style="background:#ef4444" title="Crimson"></button>
+        </div>
+      </div>
+
+      <div class="mode-switch" id="modeSwitch">
+        <button class="mode-btn" data-mode="light" title="Light Mode">
+          <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.93 4.93l1.41 1.41M17.66 17.66l1.41 1.41M2 12h2M20 12h2M6.34 17.66l-1.41 1.41M19.07 4.93l-1.41 1.41"/></svg>
+        </button>
+        <button class="mode-btn active" data-mode="dark" title="Dark Mode">
+          <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z"/></svg>
+        </button>
+        <button class="mode-btn" data-mode="oled" title="Midnight OLED">
+          <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="2" y="3" width="20" height="14" rx="2"/><path d="M8 21h8M12 17v4"/></svg>
+        </button>
+      </div>
+
+      <select class="lang-select" id="langSelect">
+        <option value="en">ENGLISH</option>
+        <option value="es">ESPAÑOL</option>
+        <option value="fr">FRANÇAIS</option>
+        <option value="de">DEUTSCH</option>
+      </select>
+    </div>
+
+    <div class="topbar-center">
+      <div class="brand-row">
+        <div class="brand-title">SCRCPY <span class="accent">GUI</span></div>
+        <span class="version-pill"><span id="brandVersion">V5.0.1</span> <span class="dot-live" id="brandDot"></span></span>
+      </div>
+      <div class="brand-sub" data-i18n="subtitle">MIRROR &amp; CONTROL ANDROID // DEVICES EASILY</div>
+    </div>
+
+    <div class="topbar-right">
+      <button class="github-pill" id="btnOpenGitHubHub" title="Open GitHub Hub (Engine Updater, Release Notes & Repo Browser)">
+        <svg width="15" height="15" viewBox="0 0 24 24" fill="currentColor"><path d="M12 .5C5.65.5.5 5.65.5 12c0 5.08 3.29 9.39 7.86 10.91.58.11.79-.25.79-.56 0-.28-.01-1.02-.02-2-3.2.7-3.88-1.54-3.88-1.54-.52-1.33-1.28-1.69-1.28-1.69-1.05-.72.08-.7.08-.7 1.16.08 1.77 1.19 1.77 1.19 1.03 1.77 2.71 1.26 3.37.96.1-.75.4-1.26.73-1.55-2.55-.29-5.24-1.28-5.24-5.69 0-1.26.45-2.29 1.19-3.1-.12-.29-.52-1.46.11-3.05 0 0 .97-.31 3.18 1.18a11.03 11.03 0 0 1 5.8 0c2.2-1.49 3.17-1.18 3.17-1.18.63 1.59.23 2.76.11 3.05.74.81 1.19 1.84 1.19 3.1 0 4.42-2.69 5.39-5.25 5.68.41.36.78 1.06.78 2.14 0 1.55-.01 2.8-.01 3.18 0 .31.21.67.8.56A11.51 11.51 0 0 0 23.5 12C23.5 5.65 18.35.5 12 .5z"/></svg>
+        <span>GITHUB HUB</span>
+        <span class="update-badge hidden" id="ghUpdateBadge">UPDATE</span>
+      </button>
+
+      <div class="engine-pill">
+        <div class="engine-text">
+          <span class="engine-label">SCRCPY ENGINE <span class="dot-live" id="engineDot" style="display:inline-block;margin-left:3px;"></span></span>
+          <span class="engine-status" id="engineStatusText">CHECKING...</span>
+        </div>
+      </div>
+
+      <button class="icon-btn" id="btnOpenEngineFolder" title="Open Engine Directory">
+        <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M22 19a2 2 0 0 1-2 2H4a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h5l2 3h9a2 2 0 0 1 2 2z"/></svg>
+      </button>
+      <button class="icon-btn" id="btnRefreshAll" title="Refresh Engine & Check GitHub">
+        <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M23 4v6h-6M1 20v-6h6"/><path d="M3.51 9a9 9 0 0 1 14.85-3.36L23 10M1 14l4.64 4.36A9 9 0 0 0 20.49 15"/></svg>
+      </button>
+    </div>
+  </header>
+
+  <!-- MAIN 3-COLUMN WORKSPACE -->
+  <main class="main-grid">
+    <!-- LEFT COLUMN -->
+    <section class="col">
+      <div class="card">
+        <div class="card-header">
+          <div class="card-title">
+            <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="5" y="2" width="14" height="20" rx="2"/><line x1="12" y1="18" x2="12.01" y2="18"/></svg>
+            <span data-i18n="deviceHub">DEVICE HUB</span>
+          </div>
+          <div style="display:flex;gap:5px;">
+            <button class="btn-mini danger" id="btnKillAdb">KILL ADB</button>
+            <button class="btn-mini accent-outline" id="btnRefreshDevices">REFRESH</button>
+          </div>
+        </div>
+
+        <div class="device-list" id="deviceList">
+          <div class="empty-device">Scanning ADB devices...</div>
+        </div>
+
+        <div class="seg-tabs" id="connTabs">
+          <button class="seg-tab active" data-conn="usb">
+            <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 2v14M7 7l5-5 5 5M5 17a2 2 0 1 0 4 0M15 17a2 2 0 1 0 4 0"/></svg>
+            USB
+          </button>
+          <button class="seg-tab" data-conn="wireless">
+            <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M5 12.55a11 11 0 0 1 14.08 0M1.42 9a16 16 0 0 1 21.16 0M8.53 16.11a6 6 0 0 1 6.95 0M12 20h.01"/></svg>
+            WIRELESS
+          </button>
+        </div>
+
+        <div id="usbTipPanel" class="tip-box">
+          <div class="tip-title">• USB SETUP TIP</div>
+          <div>Enable <strong>Developer Options</strong> and <strong>USB Debugging</strong> on your phone.</div>
+          <div style="margin-top:8px;display:flex;gap:6px;">
+            <button class="btn-mini" id="btnEnableTcpIp" style="width:100%;justify-content:center;white-space:nowrap;">SWITCH TO TCP/IP (5555)</button>
+          </div>
+        </div>
+
+        <div id="wirelessPanel" class="wireless-panel hidden">
+          <div class="input-row">
+            <input class="text-input" id="txtWirelessAddr" placeholder="192.168.1.50:5555" />
+            <button class="btn-mini accent-outline" id="btnWirelessConnect">CONNECT</button>
+          </div>
+          <div class="tip-box" style="padding:8px;">
+            <div class="tip-title">ANDROID 11+ WIRELESS PAIRING</div>
+            <div style="display:flex;flex-direction:column;gap:5px;">
+              <input class="text-input" id="txtPairAddr" placeholder="Pair IP:Port (e.g. 192.168.1.50:37123)" />
+              <div class="input-row">
+                <input class="text-input" id="txtPairCode" placeholder="6-digit pairing code" />
+                <button class="btn-mini" id="btnWirelessPair">PAIR</button>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- FLASH / PUSH FILES -->
+      <div class="dropzone-card" id="dropZone">
+        <div class="drop-icon">
+          <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="17 8 12 3 7 8"/><line x1="12" y1="3" x2="12" y2="15"/></svg>
+        </div>
+        <div class="drop-title" data-i18n="flashTitle">FLASH / PUSH FILES</div>
+        <div class="drop-sub" data-i18n="flashSub">DRAG &amp; DROP ANY FILE OR APK</div>
+      </div>
+    </section>
+
+    <!-- CENTER COLUMN -->
+    <section class="col">
+      <!-- CAPTURE SOURCE -->
+      <div class="card">
+        <div class="card-header">
+          <div class="card-title" data-i18n="captureSource">CAPTURE SOURCE</div>
+        </div>
+        <div class="source-grid" id="sourceTabs">
+          <button class="source-btn active" data-source="screen">
+            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="2" y="3" width="20" height="14" rx="2"/><line x1="8" y1="21" x2="16" y2="21"/><line x1="12" y1="17" x2="12" y2="21"/></svg>
+            <span>SCREEN</span>
+          </button>
+          <button class="source-btn" data-source="camera">
+            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M23 19a2 2 0 0 1-2 2H3a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h4l2-3h6l2 3h4a2 2 0 0 1 2 2z"/><circle cx="12" cy="13" r="4"/></svg>
+            <span>CAMERA</span>
+          </button>
+          <button class="source-btn" data-source="desktop">
+            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="3" width="7" height="7"/><rect x="14" y="3" width="7" height="7"/><rect x="14" y="14" width="7" height="7"/><rect x="3" y="14" width="7" height="7"/></svg>
+            <span>DESKTOP</span>
+          </button>
+        </div>
+      </div>
+
+      <!-- ENGINE CONFIGURATION -->
+      <div class="card">
+        <div class="card-header">
+          <div class="card-title">
+            <span data-i18n="engineConfig">ENGINE CONFIGURATION</span>
+            <span class="badge-ready ok" id="configBadge">READY</span>
+          </div>
+          <button class="btn-mini" id="btnInspectGitHubEngine">GITHUB RELEASES</button>
+        </div>
+
+        <!-- Contextual Camera Options -->
+        <div class="contextual-bar hidden" id="cameraOptionsBar">
+          <div style="display:flex;justify-content:space-between;align-items:center;">
+            <span class="enhance-title">CAMERA CAPTURE OPTIONS (ANDROID 12+)</span>
+            <button class="btn-mini" id="btnListCameras">LIST CAMERAS</button>
+          </div>
+          <div class="config-grid-3">
+            <div class="field">
+              <label class="field-label">FACING</label>
+              <select class="select-input" id="selCameraFacing">
+                <option value="back">Back</option>
+                <option value="front">Front</option>
+                <option value="external">External</option>
+              </select>
+            </div>
+            <div class="field">
+              <label class="field-label">CAMERA SIZE</label>
+              <input class="text-input" id="txtCameraSize" placeholder="e.g. 1920x1080" style="height:34px;" />
+            </div>
+            <div class="field">
+              <label class="field-label">CAMERA FPS</label>
+              <select class="select-input" id="selCameraFps">
+                <option value="auto">Default (30)</option>
+                <option value="60">60</option>
+                <option value="30">30</option>
+                <option value="24">24</option>
+              </select>
+            </div>
+          </div>
+          <label class="chk-label"><input type="checkbox" id="chkCameraTorch" /> ENABLE CAMERA TORCH (--camera-torch)</label>
+        </div>
+
+        <!-- Contextual Desktop (Virtual Display) Options -->
+        <div class="contextual-bar hidden" id="desktopOptionsBar">
+          <div style="display:flex;justify-content:space-between;align-items:center;">
+            <span class="enhance-title">VIRTUAL DESKTOP DISPLAY (--new-display)</span>
+            <button class="btn-mini" id="btnListApps">LIST APPS</button>
+          </div>
+          <div class="config-grid-2">
+            <div class="field">
+              <label class="field-label">VIRTUAL DISPLAY (WxH/DPI)</label>
+              <input class="text-input" id="txtVdSize" value="1920x1080/320" placeholder="1920x1080/320 or auto" style="height:34px;" />
+            </div>
+            <div class="field">
+              <label class="field-label">START APP (OPTIONAL)</label>
+              <input class="text-input" id="txtStartApp" placeholder="e.g. ?firefox or pkg.name" style="height:34px;" />
+            </div>
+          </div>
+          <div class="check-row">
+            <label class="chk-label"><input type="checkbox" id="chkFlexDisplay" checked /> FLEX DISPLAY (-x)</label>
+            <label class="chk-label"><input type="checkbox" id="chkKeepVdApps" /> KEEP APPS ON CLOSE (--no-vd-destroy-content)</label>
+          </div>
+        </div>
+
+        <!-- Input Enhancements -->
+        <div class="input-enhance-box">
+          <div class="enhance-title">
+            <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="2" y="4" width="20" height="16" rx="2"/><path d="M6 8h.01M10 8h.01M14 8h.01M18 8h.01M8 12h8M7 16h10"/></svg>
+            INPUT ENHANCEMENTS
+          </div>
+          <div class="enhance-sub">Control your phone using your computer's Mouse and Keyboard (OTG / UHID mode).</div>
+          <div class="check-col">
+            <label class="chk-label"><input type="checkbox" id="chkHidKeyboard" /> HID KEYBOARD</label>
+            <label class="chk-label"><input type="checkbox" id="chkHidMouse" /> HID MOUSE</label>
+            <label class="chk-label" title="Run in pure USB OTG mode without ADB mirroring"><input type="checkbox" id="chkOtgMode" /> <span class="tag-muted">PURE OTG (NO ADB)</span></label>
+          </div>
+        </div>
+
+        <div class="config-grid-3">
+          <div class="field">
+            <label class="field-label">RESOLUTION</label>
+            <select class="select-input" id="selResolution">
+              <option value="Original" selected>Original</option>
+              <option value="1920">1920p</option>
+              <option value="1600">1600p</option>
+              <option value="1280">1280p</option>
+              <option value="1024">1024p</option>
+              <option value="800">800p</option>
+            </select>
+          </div>
+          <div class="field">
+            <label class="field-label">CODEC</label>
+            <select class="select-input" id="selCodec">
+              <option value="H.264" selected>H.264</option>
+              <option value="H.265">H.265</option>
+              <option value="AV1">AV1</option>
+              <option value="VP8">VP8</option>
+              <option value="VP9">VP9</option>
+            </select>
+          </div>
+          <div class="field">
+            <label class="field-label">FPS</label>
+            <select class="select-input" id="selFps">
+              <option value="Unlimited">Unlimited</option>
+              <option value="120" selected>120</option>
+              <option value="90">90</option>
+              <option value="60">60</option>
+              <option value="30">30</option>
+            </select>
+          </div>
+        </div>
+
+        <div class="config-grid-2">
+          <div class="field">
+            <label class="field-label">ROTATION</label>
+            <select class="select-input" id="selRotation">
+              <option value="0°" selected>0°</option>
+              <option value="90°">90°</option>
+              <option value="180°">180°</option>
+              <option value="270°">270°</option>
+            </select>
+          </div>
+          <div class="field">
+            <label class="field-label">GRAPHICS RENDERER</label>
+            <select class="select-input" id="selRenderer">
+              <option value="Auto" selected>Auto</option>
+              <option value="D3D11VA">D3D11VA (Hardware)</option>
+              <option value="Direct3D">Direct3D</option>
+              <option value="OpenGL">OpenGL</option>
+              <option value="Software">Software (CPU)</option>
+            </select>
+          </div>
+        </div>
+
+        <div class="check-row">
+          <label class="chk-label"><input type="checkbox" id="chkVsync" /> VSYNC <span class="tag-muted">ANTI-TEARING</span></label>
+          <label class="chk-label"><input type="checkbox" id="chkIgnoreEncoder" /> IGNORE ENCODER CONSTRAINTS <span class="tag-v4">V4.1+</span></label>
+        </div>
+
+        <div class="bitrate-wrap">
+          <div class="bitrate-head">
+            <span class="field-label">BITRATE</span>
+            <span class="bitrate-val" id="bitrateVal">40M</span>
+          </div>
+          <input type="range" id="rngBitrate" min="2" max="100" step="2" value="40" />
+        </div>
+
+        <div class="cli-preview" title="Live CLI Preview">
+          <span id="cliPreviewText">scrcpy.exe --video-codec=h264 --max-fps=120 --video-bit-rate=40M</span>
+          <button class="link-btn" id="btnCopyCli">COPY</button>
+        </div>
+      </div>
+
+      <!-- START MISSION -->
+      <div class="mission-row">
+        <button class="mission-btn" id="btnStartMission">
+          <svg width="16" height="16" viewBox="0 0 24 24" fill="currentColor"><polygon points="5 3 19 12 5 21 5 3"/></svg>
+          <span data-i18n="startMission">START MISSION</span>
+        </button>
+        <button class="stop-btn hidden" id="btnStopAll">
+          <svg width="12" height="12" viewBox="0 0 24 24" fill="currentColor"><rect x="4" y="4" width="16" height="16" rx="2"/></svg>
+          <span id="stopCountText">STOP (0)</span>
+        </button>
+      </div>
+
+      <!-- SYSTEM CONSOLE -->
+      <div class="card console-card">
+        <div class="card-header">
+          <div class="card-title">
+            <span style="font-family:var(--font-mono);color:var(--accent);">&gt;_</span>
+            <span data-i18n="systemConsole">SYSTEM CONSOLE</span>
+          </div>
+          <div style="display:flex;gap:6px;">
+            <button class="btn-mini" id="btnReport">REPORT</button>
+            <button class="btn-mini" id="btnClearConsole">CLEAR</button>
+          </div>
+        </div>
+        <div class="console-body selectable" id="consoleBody"></div>
+      </div>
+    </section>
+
+    <!-- RIGHT COLUMN -->
+    <section class="col">
+      <div class="card behavior-card">
+        <div class="card-header">
+          <div class="card-title">
+            <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><line x1="4" y1="21" x2="4" y2="14"/><line x1="4" y1="10" x2="4" y2="3"/><line x1="12" y1="21" x2="12" y2="12"/><line x1="12" y1="8" x2="12" y2="3"/><line x1="20" y1="21" x2="20" y2="16"/><line x1="20" y1="12" x2="20" y2="3"/><line x1="1" y1="14" x2="7" y2="14"/><line x1="9" y1="8" x2="15" y2="8"/><line x1="17" y1="16" x2="23" y2="16"/></svg>
+            <span data-i18n="sessionBehavior">SESSION BEHAVIOR</span>
+          </div>
+        </div>
+
+        <div class="toggle-list">
+          <div class="toggle-row">
+            <div class="toggle-left">
+              <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M18 8h1a4 4 0 0 1 0 8h-1"/><path d="M2 8h16v9a4 4 0 0 1-4 4H6a4 4 0 0 1-4-4V8z"/></svg>
+              <span>STAY AWAKE</span>
+              <span class="help-q" title="Keep the device awake while plugged in (--stay-awake)">(?)</span>
+            </div>
+            <label class="switch"><input type="checkbox" id="tglStayAwake" /><span class="slider"></span></label>
+          </div>
+
+          <div class="toggle-row">
+            <div class="toggle-left">
+              <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="10"/><polyline points="12 6 12 12 16 14"/></svg>
+              <span>KEEP ACTIVE</span>
+              <span class="help-q" title="Simulate user activity to keep the screen active (--keep-active)">(?)</span>
+            </div>
+            <label class="switch"><input type="checkbox" id="tglKeepActive" /><span class="slider"></span></label>
+          </div>
+
+          <div class="toggle-row">
+            <div class="toggle-left">
+              <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z"/></svg>
+              <span>SCREEN OFF</span>
+              <span class="help-q" title="Turn the physical device screen off while mirroring (--turn-screen-off)">(?)</span>
+            </div>
+            <label class="switch"><input type="checkbox" id="tglScreenOff" /><span class="slider"></span></label>
+          </div>
+
+          <div class="toggle-row">
+            <div class="toggle-left active-text">
+              <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5"/><path d="M19.07 4.93a10 10 0 0 1 0 14.14"/></svg>
+              <span>FORWARD AUDIO</span>
+              <span class="help-q" title="Forward device audio to PC (if disabled, passes --no-audio)">(?)</span>
+            </div>
+            <label class="switch"><input type="checkbox" id="tglForwardAudio" checked /><span class="slider"></span></label>
+          </div>
+
+          <div class="sub-audio-row" id="audioSubRow">
+            <span class="field-label">AUDIO CODEC <span class="help-q" title="Select audio codec: Opus, AAC, FLAC, or RAW">(?)</span></span>
+            <select class="select-input" id="selAudioCodec">
+              <option value="AUTOMATIC" selected>AUTOMATIC</option>
+              <option value="OPUS">OPUS</option>
+              <option value="AAC">AAC</option>
+              <option value="FLAC">FLAC</option>
+              <option value="RAW">RAW</option>
+            </select>
+          </div>
+
+          <div class="sub-audio-row" id="audioSourceSubRow">
+            <span class="field-label">AUDIO SOURCE</span>
+            <select class="select-input" id="selAudioSource">
+              <option value="output" selected>OUTPUT</option>
+              <option value="playback-dup">PLAYBACK + DUP</option>
+              <option value="mic">MIC</option>
+            </select>
+          </div>
+
+          <div class="toggle-row">
+            <div class="toggle-left">
+              <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="3" width="18" height="18" rx="2"/><line x1="3" y1="9" x2="21" y2="9"/></svg>
+              <span>ALWAYS ON TOP</span>
+              <span class="help-q" title="Keep scrcpy window above other windows (--always-on-top)">(?)</span>
+            </div>
+            <label class="switch"><input type="checkbox" id="tglAlwaysOnTop" /><span class="slider"></span></label>
+          </div>
+
+          <div class="toggle-row">
+            <div class="toggle-left">
+              <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M8 3H5a2 2 0 0 0-2 2v3m18 0V5a2 2 0 0 0-2-2h-3m0 18h3a2 2 0 0 0 2-2v-3M3 16v3a2 2 0 0 0 2 2h3"/></svg>
+              <span>FULL SCREEN</span>
+              <span class="help-q" title="Launch scrcpy in fullscreen mode (--fullscreen)">(?)</span>
+            </div>
+            <label class="switch"><input type="checkbox" id="tglFullscreen" /><span class="slider"></span></label>
+          </div>
+
+          <div class="toggle-row">
+            <div class="toggle-left">
+              <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="4" y="4" width="16" height="16" rx="2" stroke-dasharray="3 3"/></svg>
+              <span>BORDERLESS</span>
+              <span class="help-q" title="Hide window title bar and borders (--window-borderless)">(?)</span>
+            </div>
+            <label class="switch"><input type="checkbox" id="tglBorderless" /><span class="slider"></span></label>
+          </div>
+
+          <div class="toggle-row">
+            <div class="toggle-left active-text">
+              <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="5 9 2 12 5 15"/><polyline points="9 5 12 2 15 5"/><polyline points="15 19 12 22 9 19"/><polyline points="19 9 22 12 19 15"/><line x1="2" y1="12" x2="22" y2="12"/><line x1="12" y1="2" x2="12" y2="22"/></svg>
+              <span>REMEMBER WINDOW POSITION</span>
+              <span class="help-q" title="Save & restore last scrcpy window coordinates (--window-x/y)">(?)</span>
+            </div>
+            <label class="switch"><input type="checkbox" id="tglRememberPos" checked /><span class="slider"></span></label>
+          </div>
+
+          <div class="toggle-row">
+            <div class="toggle-left">
+              <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="9"/><circle cx="12" cy="12" r="3" fill="currentColor"/></svg>
+              <span>RECORD FEED</span>
+              <span class="help-q" title="Record mirrored stream to MP4 in Record Path (--record)">(?)</span>
+            </div>
+            <label class="switch record"><input type="checkbox" id="tglRecordFeed" /><span class="slider"></span></label>
+          </div>
+        </div>
+
+        <div class="record-path-box">
+          <div class="record-head">
+            <span class="field-label">RECORD PATH</span>
+            <button class="link-btn" id="btnChangeRecordPath">CHANGE</button>
+          </div>
+          <input class="text-input" id="txtRecordPath" readonly />
+        </div>
+      </div>
+
+      <!-- SHORTCUTS (ALT +) -->
+      <div class="card">
+        <div class="card-header">
+          <div class="card-title">
+            <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="2" y="4" width="20" height="16" rx="2"/><path d="M6 8h.01M10 8h.01M14 8h.01M18 8h.01M8 14h8"/></svg>
+            <span data-i18n="shortcutsTitle">SHORTCUTS (ALT +)</span>
+          </div>
+        </div>
+        <div class="shortcuts-grid">
+          <button class="shortcut-tile" data-key="F" title="Fullscreen (Alt+F)">
+            <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M8 3H5a2 2 0 0 0-2 2v3m18 0V5a2 2 0 0 0-2-2h-3m0 18h3a2 2 0 0 0 2-2v-3M3 16v3a2 2 0 0 0 2 2h3"/></svg>
+            <span>F</span>
+          </button>
+          <button class="shortcut-tile" data-key="H" title="Home Button (Alt+H)">
+            <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M3 9l9-7 9 7v11a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/></svg>
+            <span>H</span>
+          </button>
+          <button class="shortcut-tile" data-key="B" title="Back Button (Alt+B)">
+            <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="15 18 9 12 15 6"/></svg>
+            <span>B</span>
+          </button>
+          <button class="shortcut-tile" data-key="S" title="App Switch / Recents (Alt+S)">
+            <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><line x1="8" y1="6" x2="21" y2="6"/><line x1="8" y1="12" x2="21" y2="12"/><line x1="8" y1="18" x2="21" y2="18"/><line x1="3" y1="6" x2="3.01" y2="6"/><line x1="3" y1="12" x2="3.01" y2="12"/><line x1="3" y1="18" x2="3.01" y2="18"/></svg>
+            <span>S</span>
+          </button>
+          <button class="shortcut-tile" data-key="P" title="Power Button (Alt+P)">
+            <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M18.36 6.64a9 9 0 1 1-12.73 0"/><line x1="12" y1="2" x2="12" y2="12"/></svg>
+            <span>P</span>
+          </button>
+          <button class="shortcut-tile" data-key="R" title="Rotate Screen (Alt+R)">
+            <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="23 4 23 10 17 10"/><path d="M20.49 15a9 9 0 1 1-2.12-9.36L23 10"/></svg>
+            <span>R</span>
+          </button>
+          <button class="shortcut-tile" data-key="V" title="Paste Clipboard (Alt+V)">
+            <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M16 4h2a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V6a2 2 0 0 1 2-2h2"/><rect x="8" y="2" width="8" height="4" rx="1"/></svg>
+            <span>V</span>
+          </button>
+          <button class="shortcut-tile" data-key="O" title="Turn Device Screen Off (Alt+O)">
+            <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M17.94 17.94A10.07 10.07 0 0 1 12 20c-7 0-11-8-11-8a18.45 18.45 0 0 1 5.06-5.94"/><line x1="1" y1="1" x2="23" y2="23"/></svg>
+            <span>O</span>
+          </button>
+        </div>
+      </div>
+    </section>
+  </main>
+</div>
+
+<!-- GITHUB HUB MODAL -->
+<div class="modal-backdrop" id="githubModal">
+  <div class="modal-window">
+    <div class="modal-header">
+      <div class="modal-title">
+        <svg width="18" height="18" viewBox="0 0 24 24" fill="currentColor" style="color:var(--accent)"><path d="M12 .5C5.65.5.5 5.65.5 12c0 5.08 3.29 9.39 7.86 10.91.58.11.79-.25.79-.56 0-.28-.01-1.02-.02-2-3.2.7-3.88-1.54-3.88-1.54-.52-1.33-1.28-1.69-1.28-1.69-1.05-.72.08-.7.08-.7 1.16.08 1.77 1.19 1.77 1.19 1.03 1.77 2.71 1.26 3.37.96.1-.75.4-1.26.73-1.55-2.55-.29-5.24-1.28-5.24-5.69 0-1.26.45-2.29 1.19-3.1-.12-.29-.52-1.46.11-3.05 0 0 .97-.31 3.18 1.18a11.03 11.03 0 0 1 5.8 0c2.2-1.49 3.17-1.18 3.17-1.18.63 1.59.23 2.76.11 3.05.74.81 1.19 1.84 1.19 3.1 0 4.42-2.69 5.39-5.25 5.68.41.36.78 1.06.78 2.14 0 1.55-.01 2.8-.01 3.18 0 .31.21.67.8.56A11.51 11.51 0 0 0 23.5 12C23.5 5.65 18.35.5 12 .5z"/></svg>
+        <span>GITHUB HUB // SCRCPY ENGINE &amp; ANDROID REPOSITORY BROWSER</span>
+      </div>
+      <button class="btn-mini" id="btnCloseGitHubModal">CLOSE</button>
+    </div>
+
+    <div class="modal-tabs">
+      <button class="modal-tab active" data-ghtab="releases">SCRCPY RELEASES (Genymobile/scrcpy)</button>
+      <button class="modal-tab" data-ghtab="browser">GITHUB REPO &amp; APK BROWSER</button>
+      <button class="modal-tab" data-ghtab="settings">GITHUB SETTINGS</button>
+    </div>
+
+    <div class="modal-body">
+      <!-- Live Download / Install Progress Bar -->
+      <div class="progress-bar-wrap" id="ghProgressWrap">
+        <div style="display:flex;justify-content:space-between;font-size:11px;font-weight:700;">
+          <span id="ghProgressLabel">Downloading from GitHub...</span>
+          <span id="ghProgressPct">0%</span>
+        </div>
+        <div class="progress-track"><div class="progress-fill" id="ghProgressFill"></div></div>
+      </div>
+
+      <!-- TAB 1: Genymobile/scrcpy Releases -->
+      <div id="tabReleases" style="display:flex;flex-direction:column;gap:12px;flex:1;min-height:0;">
+        <div style="display:flex;align-items:center;justify-content:space-between;gap:12px;background:var(--bg-input);border:1px solid var(--border);border-radius:10px;padding:10px 14px;">
+          <div style="display:flex;flex-direction:column;gap:3px;">
+            <div style="font-size:12px;font-weight:800;">
+              Installed Engine: <span id="ghLocalVersion" style="color:var(--green)">Checking...</span>
+              <span style="margin:0 8px;color:var(--text-muted)">|</span>
+              Latest on GitHub: <span id="ghLatestVersion" style="color:var(--accent)">Loading...</span>
+            </div>
+            <div style="font-size:10px;color:var(--text-muted);" id="ghEnginePathLabel">Engine folder: ...</div>
+          </div>
+          <div style="display:flex;gap:7px;">
+            <button class="btn-mini" id="btnChooseEngineDir">ENGINE FOLDER</button>
+            <button class="btn-mini" id="btnRefreshReleases">REFRESH</button>
+            <button class="btn-mini accent-outline" id="btnInstallLatest">INSTALL / UPDATE LATEST</button>
+          </div>
+        </div>
+
+        <div class="gh-split">
+          <div class="gh-list" id="ghReleasesList">
+            <div class="empty-device">Fetching Genymobile/scrcpy releases...</div>
+          </div>
+          <div class="gh-detail selectable" id="ghReleaseDetail">
+            <div class="empty-device">Select a release on the left to view changelog and Windows binaries.</div>
+          </div>
+        </div>
+      </div>
+
+      <!-- TAB 2: GitHub Repo & APK Browser -->
+      <div id="tabBrowser" class="hidden" style="display:flex;flex-direction:column;gap:12px;flex:1;min-height:0;">
+        <div style="display:flex;gap:8px;">
+          <input class="text-input" id="txtGitHubSearch" placeholder="Search GitHub repos (e.g. scrcpy, android apk, adb, revanced, termux)..." />
+          <button class="btn-mini accent-outline" id="btnGitHubSearch">SEARCH GITHUB</button>
+          <button class="btn-mini" id="btnLoadCurated">CURATED TOOLS</button>
+        </div>
+        <div class="chip-row">
+          <button class="chip-btn" data-query="scrcpy">scrcpy</button>
+          <button class="chip-btn" data-query="scrcpy gui">scrcpy gui</button>
+          <button class="chip-btn" data-query="adb android utility">adb tools</button>
+          <button class="chip-btn" data-query="android apk open source">android apks</button>
+        </div>
+
+        <div class="gh-split">
+          <div class="gh-list" id="ghRepoList">
+            <div class="empty-device">Loading curated Android &amp; scrcpy GitHub tools...</div>
+          </div>
+          <div class="gh-detail selectable" id="ghRepoDetail">
+            <div class="empty-device">Select any GitHub repository to inspect its releases and installable .apk / .zip assets.</div>
+          </div>
+        </div>
+      </div>
+
+      <!-- TAB 3: GitHub Settings -->
+      <div id="tabSettings" class="hidden" style="display:flex;flex-direction:column;gap:14px;">
+        <div class="tip-box">
+          <div class="tip-title">GITHUB API RATE LIMIT &amp; OPTIONAL TOKEN</div>
+          <div>Unauthenticated GitHub API requests allow up to 60 requests/hour. If you browse heavily, you can optionally paste a read-only GitHub Personal Access Token (stored locally in <code>%APPDATA%\ScrcpyGui\config.json</code>).</div>
+        </div>
+        <div class="field">
+          <label class="field-label">GITHUB PERSONAL ACCESS TOKEN (OPTIONAL)</label>
+          <div class="input-row">
+            <input type="password" class="text-input" id="txtGitHubToken" placeholder="ghp_... or github_pat_..." />
+            <button class="btn-mini accent-outline" id="btnSaveToken">SAVE TOKEN</button>
+          </div>
+        </div>
+        <div class="tip-box">
+          <div class="tip-title">OPEN ON GITHUB.COM</div>
+          <div style="display:flex;gap:8px;margin-top:6px;">
+            <button class="btn-mini" onclick="openExternal('https://github.com/Genymobile/scrcpy')">Genymobile/scrcpy</button>
+            <button class="btn-mini" onclick="openExternal('https://github.com/Genymobile/scrcpy/releases')">scrcpy Releases</button>
+            <button class="btn-mini" onclick="openExternal('https://github.com/Genymobile/scrcpy/blob/master/doc/shortcuts.md')">Shortcuts Docs</button>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<script>
+(function() {
+  const ACCENTS = {
+    purple: { accent: "#8b5cf6", hover: "#7c3aed", soft: "rgba(139,92,246,0.16)", glow: "rgba(139,92,246,0.35)" },
+    blue:   { accent: "#3b82f6", hover: "#2563eb", soft: "rgba(59,130,246,0.16)", glow: "rgba(59,130,246,0.35)" },
+    slate:  { accent: "#64748b", hover: "#475569", soft: "rgba(100,116,139,0.18)", glow: "rgba(100,116,139,0.35)" },
+    green:  { accent: "#10b981", hover: "#059669", soft: "rgba(16,185,129,0.16)", glow: "rgba(16,185,129,0.35)" },
+    red:    { accent: "#ef4444", hover: "#dc2626", soft: "rgba(239,68,68,0.16)", glow: "rgba(239,68,68,0.35)" }
+  };
+
+  const I18N = {
+    en: {
+      theme: "THEME",
+      subtitle: "MIRROR & CONTROL ANDROID // DEVICES EASILY",
+      deviceHub: "DEVICE HUB",
+      flashTitle: "FLASH / PUSH FILES",
+      flashSub: "DRAG & DROP ANY FILE OR APK",
+      captureSource: "CAPTURE SOURCE",
+      engineConfig: "ENGINE CONFIGURATION",
+      startMission: "START MISSION",
+      systemConsole: "SYSTEM CONSOLE",
+      sessionBehavior: "SESSION BEHAVIOR",
+      shortcutsTitle: "SHORTCUTS (ALT +)"
+    },
+    es: {
+      theme: "TEMA",
+      subtitle: "DUPLICA Y CONTROLA ANDROID // FÁCILMENTE",
+      deviceHub: "DISPOSITIVOS",
+      flashTitle: "INSTALAR / ENVIAR ARCHIVOS",
+      flashSub: "ARRASTRA CUALQUIER ARCHIVO O APK",
+      captureSource: "FUENTE DE CAPTURA",
+      engineConfig: "CONFIGURACIÓN DEL MOTOR",
+      startMission: "INICIAR SESIÓN",
+      systemConsole: "CONSOLA DEL SISTEMA",
+      sessionBehavior: "COMPORTAMIENTO",
+      shortcutsTitle: "ATAJOS (ALT +)"
+    },
+    fr: {
+      theme: "THÈME",
+      subtitle: "MIROIR & CONTRÔLE ANDROID // SIMPLEMENT",
+      deviceHub: "APPAREILS",
+      flashTitle: "FLASHER / ENVOYER FICHIERS",
+      flashSub: "GLISSER-DÉPOSER UN FICHIER OU APK",
+      captureSource: "SOURCE DE CAPTURE",
+      engineConfig: "CONFIGURATION MOTEUR",
+      startMission: "DÉMARRER LA SESSION",
+      systemConsole: "CONSOLE SYSTÈME",
+      sessionBehavior: "COMPORTEMENT SESSION",
+      shortcutsTitle: "RACCOURCIS (ALT +)"
+    },
+    de: {
+      theme: "DESIGN",
+      subtitle: "ANDROID SPIEGELN & STEUERN // EINFACH",
+      deviceHub: "GERÄTE-HUB",
+      flashTitle: "DATEIEN / APK SENDEN",
+      flashSub: "DATEI ODER APK HIER ABLEGEN",
+      captureSource: "AUFNAHMEQUELLE",
+      engineConfig: "ENGINE-KONFIGURATION",
+      startMission: "SITZUNG STARTEN",
+      systemConsole: "SYSTEMKONSOLE",
+      sessionBehavior: "SITZUNGSVERHALTEN",
+      shortcutsTitle: "KURZBEFEHLE (ALT +)"
+    }
+  };
+
+  const state = {
+    config: {},
+    engineStatus: { Ready: false, Version: "Checking...", EngineDir: "" },
+    devices: [],
+    selectedSerial: "",
+    captureSource: "screen",
+    sessions: [],
+    releases: [],
+    selectedReleaseIdx: 0,
+    repos: [],
+    selectedRepoFullName: ""
+  };
+
+  const pendingRpc = new Map();
+  let rpcCounter = 0;
+
+  function hasHostBridge() {
+    return !!(window.chrome && window.chrome.webview);
+  }
+
+  function invokeHost(action, payload) {
+    if (!hasHostBridge()) {
+      return browserFallbackRpc(action, payload || {});
+    }
+    return new Promise((resolve, reject) => {
+      const id = "rpc_" + (++rpcCounter);
+      pendingRpc.set(id, { resolve, reject });
+      window.chrome.webview.postMessage(JSON.stringify({ id, action, payload: payload || {} }));
+    });
+  }
+
+  if (hasHostBridge()) {
+    window.chrome.webview.addEventListener("message", (event) => {
+      const msg = typeof event.data === "string" ? JSON.parse(event.data) : event.data;
+      if (!msg) return;
+      if (msg.type === "reply") {
+        const entry = pendingRpc.get(msg.id);
+        if (entry) {
+          pendingRpc.delete(msg.id);
+          if (msg.ok) entry.resolve(msg.data);
+          else entry.reject(new Error(msg.error || "Unknown error"));
+        }
+      } else if (msg.type === "event") {
+        handleHostEvent(msg.event, msg.data);
+      }
+    });
+  }
+
+  function handleHostEvent(eventName, data) {
+    if (eventName === "log") {
+      appendConsole(data.time, data.category, data.message);
+    } else if (eventName === "devices") {
+      state.devices = data || [];
+      renderDevices();
+    } else if (eventName === "sessions") {
+      state.sessions = data || [];
+      renderSessions();
+    } else if (eventName === "engine_status") {
+      state.engineStatus = data || {};
+      renderEngineStatus();
+    } else if (eventName === "github_progress") {
+      updateGitHubProgress(data);
+    }
+  }
+
+  async function browserFallbackRpc(action, payload) {
+    if (action === "init") {
+      return {
+        appVersion: "V4.2.0",
+        config: { AccentColor: "purple", ThemeMode: "dark", Language: "en", RecordPath: "C:\\Users\\eyank\\Videos", RememberWindowPosition: true },
+        engineStatus: { Ready: false, Version: "Browser Preview", EngineDir: "Web Preview" },
+        devices: [],
+        sessions: [],
+        defaultRecordPath: "C:\\Users\\eyank\\Videos"
+      };
+    }
+    if (action === "getScrcpyReleases") {
+      const r = await fetch("https://api.github.com/repos/Genymobile/scrcpy/releases?per_page=10");
+      const arr = await r.json();
+      return arr.map(x => ({
+        TagName: x.tag_name, Name: x.name, Body: x.body, HtmlUrl: x.html_url, PublishedAt: x.published_at,
+        Assets: (x.assets || []).map(a => ({ Name: a.name, DownloadUrl: a.browser_download_url, Size: a.size, DownloadCount: a.download_count }))
+      }));
+    }
+    if (action === "searchGitHubRepos") {
+      const r = await fetch("https://api.github.com/search/repositories?q=" + encodeURIComponent(payload.query || "scrcpy") + "&sort=stars&order=desc&per_page=12");
+      const j = await r.json();
+      return (j.items || []).map(d => ({ FullName: d.full_name, Name: d.name, Description: d.description, HtmlUrl: d.html_url, Language: d.language, Stars: d.stargazers_count }));
+    }
+    if (action === "getRepoReleases") {
+      const r = await fetch("https://api.github.com/repos/" + payload.fullName + "/releases?per_page=6");
+      const arr = await r.json();
+      return arr.map(x => ({
+        TagName: x.tag_name, Name: x.name, Body: x.body, HtmlUrl: x.html_url, PublishedAt: x.published_at,
+        Assets: (x.assets || []).map(a => ({ Name: a.name, DownloadUrl: a.browser_download_url, Size: a.size, DownloadCount: a.download_count }))
+      }));
+    }
+    if (action === "getCuratedRepos") {
+      const r = await fetch("https://api.github.com/search/repositories?q=scrcpy+OR+topjohnwu%2FMagisk+OR+termux%2Ftermux-app&sort=stars&order=desc&per_page=10");
+      const j = await r.json();
+      return (j.items || []).map(d => ({ FullName: d.full_name, Name: d.name, Description: d.description, HtmlUrl: d.html_url, Language: d.language, Stars: d.stargazers_count, Category: "Curated" }));
+    }
+    if (action === "openExternalUrl") {
+      window.open(payload.url, "_blank");
+      return true;
+    }
+    return null;
+  }
+
+  window.openExternal = function(url) {
+    invokeHost("openExternalUrl", { url });
+  };
+
+  function $(id) { return document.getElementById(id); }
+
+  function appendConsole(time, category, message) {
+    const body = $("consoleBody");
+    const row = document.createElement("div");
+    row.className = "log-line";
+    const t = document.createElement("span");
+    t.className = "log-time";
+    t.textContent = time || new Date().toTimeString().slice(0, 8);
+    const c = document.createElement("span");
+    c.className = "log-cat " + (category || "SYSTEM");
+    c.textContent = "[" + (category || "SYSTEM") + "]";
+    const m = document.createElement("span");
+    m.className = "log-msg";
+    m.textContent = message;
+    row.appendChild(t);
+    row.appendChild(c);
+    row.appendChild(m);
+    body.appendChild(row);
+    body.scrollTop = body.scrollHeight;
+  }
+
+  function applyAccent(colorKey) {
+    const scheme = ACCENTS[colorKey] || ACCENTS.purple;
+    const root = document.documentElement.style;
+    root.setProperty("--accent", scheme.accent);
+    root.setProperty("--accent-hover", scheme.hover);
+    root.setProperty("--accent-soft", scheme.soft);
+    root.setProperty("--accent-glow", scheme.glow);
+    document.querySelectorAll("#accentDots .color-dot").forEach(btn => {
+      btn.classList.toggle("active", btn.dataset.color === colorKey);
+    });
+    state.config.AccentColor = colorKey;
+  }
+
+  function applyThemeMode(mode) {
+    document.body.classList.remove("theme-light", "theme-oled");
+    if (mode === "light") document.body.classList.add("theme-light");
+    else if (mode === "oled") document.body.classList.add("theme-oled");
+    document.querySelectorAll("#modeSwitch .mode-btn").forEach(btn => {
+      btn.classList.toggle("active", btn.dataset.mode === mode);
+    });
+    state.config.ThemeMode = mode;
+  }
+
+  function applyLanguage(lang) {
+    const dict = I18N[lang] || I18N.en;
+    document.querySelectorAll("[data-i18n]").forEach(el => {
+      const k = el.getAttribute("data-i18n");
+      if (dict[k]) el.textContent = dict[k];
+    });
+    state.config.Language = lang;
+  }
+
+  function renderEngineStatus() {
+    const es = state.engineStatus || {};
+    const statusEl = $("engineStatusText");
+    const dotEl = $("engineDot");
+    const brandVer = $("brandVersion");
+    const brandDot = $("brandDot");
+    const cfgBadge = $("configBadge");
+
+    if (es.Ready) {
+      statusEl.textContent = "SCRCPY READY";
+      statusEl.classList.remove("missing");
+      dotEl.classList.remove("warn");
+      brandDot.classList.remove("warn");
+      brandVer.textContent = (es.Version || "V5.0.1").toUpperCase();
+      cfgBadge.textContent = "READY";
+      cfgBadge.classList.add("ok");
+      $("ghLocalVersion").textContent = es.Version || "Installed";
+      $("ghLocalVersion").style.color = "var(--green)";
+    } else {
+      statusEl.textContent = "NOT INSTALLED";
+      statusEl.classList.add("missing");
+      dotEl.classList.add("warn");
+      brandDot.classList.add("warn");
+      brandVer.textContent = "NO ENGINE";
+      cfgBadge.textContent = "MISSING";
+      cfgBadge.classList.remove("ok");
+      $("ghLocalVersion").textContent = "Not Installed";
+      $("ghLocalVersion").style.color = "var(--amber)";
+    }
+    $("ghEnginePathLabel").textContent = "Engine folder: " + (es.EngineDir || "");
+  }
+
+  function renderDevices() {
+    const listEl = $("deviceList");
+    listEl.innerHTML = "";
+    const devs = state.devices || [];
+
+    if (devs.length === 0) {
+      const empty = document.createElement("div");
+      empty.className = "empty-device";
+      empty.innerHTML = "No Android devices connected.<br/>Connect via USB or switch to Wireless.";
+      listEl.appendChild(empty);
+      state.selectedSerial = "";
+      updateCliPreview();
+      return;
+    }
+
+    if (!devs.some(d => d.Serial === state.selectedSerial)) {
+      const firstReady = devs.find(d => d.Ready) || devs[0];
+      state.selectedSerial = firstReady.Serial;
+    }
+
+    devs.forEach(dev => {
+      const card = document.createElement("div");
+      card.className = "device-card" + (dev.Serial === state.selectedSerial ? " selected" : "");
+      card.innerHTML =
+        '<div class="device-icon"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="5" y="2" width="14" height="20" rx="2"/><line x1="12" y1="18" x2="12.01" y2="18"/></svg></div>' +
+        '<div class="device-meta">' +
+          '<div class="device-name">' + escapeHtml(dev.DisplayName || dev.Serial) + '</div>' +
+          '<div class="device-sub">' +
+            '<span class="' + (dev.Ready ? "status-ready" : "status-warn") + '">' + (dev.Ready ? "READY" : escapeHtml(dev.State.toUpperCase())) + '</span>' +
+            '<span class="transport-tag">' + escapeHtml(dev.Transport || "USB") + '</span>' +
+          '</div>' +
+        '</div>';
+      card.onclick = () => {
+        state.selectedSerial = dev.Serial;
+        renderDevices();
+        updateCliPreview();
+      };
+      listEl.appendChild(card);
+    });
+    updateCliPreview();
+  }
+
+  function renderSessions() {
+    const stopBtn = $("btnStopAll");
+    const count = (state.sessions || []).length;
+    if (count > 0) {
+      stopBtn.classList.remove("hidden");
+      $("stopCountText").textContent = "STOP (" + count + ")";
+    } else {
+      stopBtn.classList.add("hidden");
+    }
+  }
+
+  function collectLaunchOptions() {
+    const selectedDev = (state.devices || []).find(d => d.Serial === state.selectedSerial);
+    return {
+      serial: state.selectedSerial || "",
+      deviceName: selectedDev ? selectedDev.DisplayName : "",
+      captureSource: state.captureSource,
+      hidKeyboard: $("chkHidKeyboard").checked,
+      hidMouse: $("chkHidMouse").checked,
+      otgMode: $("chkOtgMode").checked,
+      resolution: $("selResolution").value,
+      codec: $("selCodec").value,
+      fps: $("selFps").value,
+      rotation: $("selRotation").value,
+      renderer: $("selRenderer").value,
+      vsync: $("chkVsync").checked,
+      ignoreEncoderConstraints: $("chkIgnoreEncoder").checked,
+      bitrateMbps: parseInt($("rngBitrate").value, 10) || 40,
+      cameraFacing: $("selCameraFacing").value,
+      cameraSize: $("txtCameraSize").value,
+      cameraFps: $("selCameraFps").value,
+      cameraTorch: $("chkCameraTorch").checked,
+      virtualDisplaySize: $("txtVdSize").value,
+      startApp: $("txtStartApp").value,
+      flexDisplay: $("chkFlexDisplay").checked,
+      keepVirtualApps: $("chkKeepVdApps").checked,
+      stayAwake: $("tglStayAwake").checked,
+      keepActive: $("tglKeepActive").checked,
+      screenOff: $("tglScreenOff").checked,
+      forwardAudio: $("tglForwardAudio").checked,
+      audioCodec: $("selAudioCodec").value,
+      audioSource: $("selAudioSource").value,
+      alwaysOnTop: $("tglAlwaysOnTop").checked,
+      fullscreen: $("tglFullscreen").checked,
+      borderless: $("tglBorderless").checked,
+      rememberWindowPosition: $("tglRememberPos").checked,
+      recordFeed: $("tglRecordFeed").checked,
+      recordPath: $("txtRecordPath").value
+    };
+  }
+
+  async function updateCliPreview() {
+    const opts = collectLaunchOptions();
+    if (hasHostBridge()) {
+      try {
+        const cmd = await invokeHost("previewCommand", opts);
+        $("cliPreviewText").textContent = cmd;
+      } catch {}
+    } else {
+      $("cliPreviewText").textContent = "scrcpy.exe --video-codec=" + opts.codec.toLowerCase().replace(".", "") + " --video-bit-rate=" + opts.bitrateMbps + "M";
+    }
+  }
+
+  function persistUiConfig() {
+    const opts = collectLaunchOptions();
+    invokeHost("saveConfig", {
+      AccentColor: state.config.AccentColor,
+      ThemeMode: state.config.ThemeMode,
+      Language: state.config.Language,
+      RecordPath: opts.recordPath,
+      RememberWindowPosition: opts.rememberWindowPosition,
+      UiSettings: opts
+    }).catch(() => {});
+  }
+
+  function restoreUiSettings(ui) {
+    if (!ui) return;
+    if (ui.captureSource) setCaptureSource(ui.captureSource);
+    if (typeof ui.hidKeyboard === "boolean") $("chkHidKeyboard").checked = ui.hidKeyboard;
+    if (typeof ui.hidMouse === "boolean") $("chkHidMouse").checked = ui.hidMouse;
+    if (typeof ui.otgMode === "boolean") $("chkOtgMode").checked = ui.otgMode;
+    if (ui.resolution) $("selResolution").value = ui.resolution;
+    if (ui.codec) $("selCodec").value = ui.codec;
+    if (ui.fps) $("selFps").value = ui.fps;
+    if (ui.rotation) $("selRotation").value = ui.rotation;
+    if (ui.renderer) $("selRenderer").value = ui.renderer;
+    if (typeof ui.vsync === "boolean") $("chkVsync").checked = ui.vsync;
+    if (typeof ui.ignoreEncoderConstraints === "boolean") $("chkIgnoreEncoder").checked = ui.ignoreEncoderConstraints;
+    if (ui.bitrateMbps) {
+      $("rngBitrate").value = ui.bitrateMbps;
+      $("bitrateVal").textContent = ui.bitrateMbps + "M";
+    }
+    if (typeof ui.stayAwake === "boolean") $("tglStayAwake").checked = ui.stayAwake;
+    if (typeof ui.keepActive === "boolean") $("tglKeepActive").checked = ui.keepActive;
+    if (typeof ui.screenOff === "boolean") $("tglScreenOff").checked = ui.screenOff;
+    if (typeof ui.forwardAudio === "boolean") $("tglForwardAudio").checked = ui.forwardAudio;
+    if (ui.audioCodec) $("selAudioCodec").value = ui.audioCodec;
+    if (ui.audioSource) $("selAudioSource").value = ui.audioSource;
+    if (typeof ui.alwaysOnTop === "boolean") $("tglAlwaysOnTop").checked = ui.alwaysOnTop;
+    if (typeof ui.fullscreen === "boolean") $("tglFullscreen").checked = ui.fullscreen;
+    if (typeof ui.borderless === "boolean") $("tglBorderless").checked = ui.borderless;
+    if (typeof ui.rememberWindowPosition === "boolean") $("tglRememberPos").checked = ui.rememberWindowPosition;
+    if (typeof ui.recordFeed === "boolean") $("tglRecordFeed").checked = ui.recordFeed;
+    syncAudioSubRow();
+  }
+
+  function syncAudioSubRow() {
+    const enabled = $("tglForwardAudio").checked;
+    $("audioSubRow").style.opacity = enabled ? "1" : "0.4";
+    $("audioSourceSubRow").style.opacity = enabled ? "1" : "0.4";
+    $("selAudioCodec").disabled = !enabled;
+    $("selAudioSource").disabled = !enabled;
+  }
+
+  function setCaptureSource(source) {
+    state.captureSource = source;
+    document.querySelectorAll("#sourceTabs .source-btn").forEach(btn => {
+      btn.classList.toggle("active", btn.dataset.source === source);
+    });
+    $("cameraOptionsBar").classList.toggle("hidden", source !== "camera");
+    $("desktopOptionsBar").classList.toggle("hidden", source !== "desktop");
+    updateCliPreview();
+  }
+
+  /* GitHub Hub Logic */
+  function openGitHubModal(tab) {
+    $("githubModal").classList.add("open");
+    switchGitHubTab(tab || "releases");
+    if (state.releases.length === 0) {
+      loadScrcpyReleases(false);
+    } else {
+      renderReleasesList();
+    }
+    if (state.repos.length === 0 && tab === "browser") loadCuratedRepos();
+  }
+
+  function switchGitHubTab(tab) {
+    document.querySelectorAll(".modal-tab").forEach(t => t.classList.toggle("active", t.dataset.ghtab === tab));
+    $("tabReleases").classList.toggle("hidden", tab !== "releases");
+    $("tabBrowser").classList.toggle("hidden", tab !== "browser");
+    $("tabSettings").classList.toggle("hidden", tab !== "settings");
+    if (tab === "browser" && state.repos.length === 0) loadCuratedRepos();
+  }
+
+  function updateGitHubProgress(p) {
+    const wrap = $("ghProgressWrap");
+    if (!p) { wrap.classList.remove("active"); return; }
+    wrap.classList.add("active");
+    const mb = p.totalBytes > 0
+      ? ((p.downloadedBytes / 1048576).toFixed(1) + " / " + (p.totalBytes / 1048576).toFixed(1) + " MB")
+      : "";
+    if (p.stage === "verifying") {
+      $("ghProgressLabel").textContent = "Verifying SHA-256 checksum for " + p.tagName + "...";
+      $("ghProgressPct").textContent = "100%";
+      $("ghProgressFill").style.width = "100%";
+    } else if (p.stage === "extracting") {
+      $("ghProgressLabel").textContent = "Extracting " + p.tagName + " into engine directory...";
+      $("ghProgressPct").textContent = "100%";
+      $("ghProgressFill").style.width = "100%";
+    } else if (p.stage === "complete") {
+      $("ghProgressLabel").textContent = "Completed " + p.tagName + "!";
+      $("ghProgressPct").textContent = "100%";
+      $("ghProgressFill").style.width = "100%";
+      setTimeout(() => wrap.classList.remove("active"), 2400);
+    } else {
+      $("ghProgressLabel").textContent = "Downloading " + p.tagName + " from GitHub " + (mb ? "(" + mb + ")" : "");
+      $("ghProgressPct").textContent = (p.percent || 0) + "%";
+      $("ghProgressFill").style.width = (p.percent || 0) + "%";
+    }
+  }
+
+  function compareSemver(a, b) {
+    const pa = String(a || "").replace(/^v/i, "").split(".").map(n => parseInt(n, 10) || 0);
+    const pb = String(b || "").replace(/^v/i, "").split(".").map(n => parseInt(n, 10) || 0);
+    for (let i = 0; i < 3; i++) {
+      if ((pa[i] || 0) > (pb[i] || 0)) return 1;
+      if ((pa[i] || 0) < (pb[i] || 0)) return -1;
+    }
+    return 0;
+  }
+
+  async function loadScrcpyReleases(silent) {
+    try {
+      const list = await invokeHost("getScrcpyReleases", {});
+      state.releases = list || [];
+      if (state.releases.length > 0) {
+        const latest = state.releases[0];
+        $("ghLatestVersion").textContent = latest.TagName;
+        const localVer = state.engineStatus.Version || "";
+        const updateNeeded = !state.engineStatus.Ready || compareSemver(latest.TagName, localVer) > 0;
+        $("ghUpdateBadge").classList.toggle("hidden", !updateNeeded);
+        renderReleasesList();
+      }
+    } catch (err) {
+      if (!silent) {
+        $("ghReleasesList").innerHTML = '<div class="empty-device">' + escapeHtml(err.message) + '</div>';
+      }
+      appendConsole(null, "ERROR", "GitHub Releases: " + err.message);
+    }
+  }
+
+  function renderReleasesList() {
+    const listEl = $("ghReleasesList");
+    listEl.innerHTML = "";
+    if (!state.releases.length) {
+      listEl.innerHTML = '<div class="empty-device">No releases loaded.</div>';
+      return;
+    }
+    state.releases.forEach((rel, idx) => {
+      const item = document.createElement("div");
+      item.className = "gh-item" + (idx === state.selectedReleaseIdx ? " active" : "");
+      const dt = (rel.PublishedAt || "").slice(0, 10);
+      item.innerHTML =
+        '<div style="display:flex;justify-content:space-between;align-items:center;">' +
+          '<strong style="font-size:12px;">' + escapeHtml(rel.Name || rel.TagName) + '</strong>' +
+          (idx === 0 ? '<span class="update-badge">LATEST</span>' : '') +
+        '</div>' +
+        '<div style="font-size:10px;color:var(--text-muted);margin-top:4px;">Tag: ' + escapeHtml(rel.TagName) + ' &bull; ' + escapeHtml(dt) + '</div>';
+      item.onclick = () => {
+        state.selectedReleaseIdx = idx;
+        renderReleasesList();
+      };
+      listEl.appendChild(item);
+    });
+    renderReleaseDetail(state.releases[state.selectedReleaseIdx]);
+  }
+
+  function findWin64Asset(rel) {
+    if (!rel || !rel.Assets) return null;
+    return rel.Assets.find(a => /win64.*\.zip$/i.test(a.Name)) || rel.Assets.find(a => /win.*\.zip$/i.test(a.Name));
+  }
+
+  function renderReleaseDetail(rel) {
+    const detail = $("ghReleaseDetail");
+    if (!rel) return;
+    const win64 = findWin64Asset(rel);
+    const winAssets = (rel.Assets || []).filter(a => /\.zip$/i.test(a.Name));
+
+    let html =
+      '<div style="display:flex;justify-content:space-between;align-items:flex-start;gap:10px;">' +
+        '<div>' +
+          '<h3 style="margin:0;font-size:16px;">' + escapeHtml(rel.Name || rel.TagName) + '</h3>' +
+          '<div style="font-size:11px;color:var(--text-muted);margin-top:3px;">Published ' + escapeHtml((rel.PublishedAt || "").slice(0, 10)) + '</div>' +
+        '</div>' +
+        '<div style="display:flex;gap:7px;">' +
+          '<button class="btn-mini" id="btnOpenRelUrl">OPEN ON GITHUB</button>' +
+          (win64 ? '<button class="btn-mini accent-outline" id="btnInstallSelectedRelease">INSTALL WIN64 (' + escapeHtml(rel.TagName) + ')</button>' : '') +
+        '</div>' +
+      '</div>' +
+      (rel.ExpectedWin64Sha256 ? '<div style="font-size:10px;font-family:var(--font-mono);color:var(--green);">Win64 SHA-256 verified from release notes: ' + escapeHtml(rel.ExpectedWin64Sha256) + '</div>' : '') +
+      '<div class="field-label">RELEASE CHANGELOG</div>' +
+      '<div class="changelog-box">' + escapeHtml(rel.Body || "No changelog body.") + '</div>' +
+      '<div class="field-label">WINDOWS BINARIES &amp; ASSETS</div>' +
+      '<div style="display:flex;flex-direction:column;gap:6px;">';
+
+    (winAssets.length ? winAssets : (rel.Assets || [])).forEach((asset, aIdx) => {
+      const sizeMb = asset.Size ? (asset.Size / 1048576).toFixed(2) + " MB" : "";
+      html +=
+        '<div class="asset-row">' +
+          '<div>' +
+            '<div style="font-size:11px;font-weight:700;font-family:var(--font-mono);">' + escapeHtml(asset.Name) + '</div>' +
+            '<div style="font-size:10px;color:var(--text-muted);">' + sizeMb + ' &bull; ' + (asset.DownloadCount || 0).toLocaleString() + ' downloads</div>' +
+          '</div>' +
+          (/win.*\.zip$/i.test(asset.Name)
+            ? '<button class="btn-mini accent-outline" data-asset-install="' + aIdx + '">INSTALL ENGINE</button>'
+            : '<button class="btn-mini" data-asset-dl="' + aIdx + '">DOWNLOAD</button>') +
+        '</div>';
+    });
+    html += '</div>';
+    detail.innerHTML = html;
+
+    if ($("btnOpenRelUrl")) {
+      $("btnOpenRelUrl").onclick = () => window.openExternal(rel.HtmlUrl);
+    }
+    if ($("btnInstallSelectedRelease") && win64) {
+      $("btnInstallSelectedRelease").onclick = () => installEngineFromRelease(win64.DownloadUrl, rel.TagName, rel.ExpectedWin64Sha256);
+    }
+    const shownAssets = winAssets.length ? winAssets : (rel.Assets || []);
+    detail.querySelectorAll("[data-asset-install]").forEach(btn => {
+      btn.onclick = () => {
+        const a = shownAssets[parseInt(btn.dataset.assetInstall, 10)];
+        const sha = a.Sha256 || (/win64/i.test(a.Name) ? rel.ExpectedWin64Sha256 : "");
+        installEngineFromRelease(a.DownloadUrl, rel.TagName, sha);
+      };
+    });
+    detail.querySelectorAll("[data-asset-dl]").forEach(btn => {
+      btn.onclick = async () => {
+        const a = shownAssets[parseInt(btn.dataset.assetDl, 10)];
+        try {
+          await invokeHost("downloadGitHubAsset", { downloadUrl: a.DownloadUrl, fileName: a.Name, flashToPhone: false });
+        } catch (e) { appendConsole(null, "ERROR", e.message); }
+      };
+    });
+  }
+
+  async function installEngineFromRelease(url, tagName, expectedSha) {
+    try {
+      const res = await invokeHost("installScrcpyFromGitHub", {
+        downloadUrl: url,
+        tagName: tagName,
+        expectedSha256: expectedSha || ""
+      });
+      if (res && res.engineStatus) {
+        state.engineStatus = res.engineStatus;
+        renderEngineStatus();
+      }
+      loadScrcpyReleases(true);
+      await refreshDevices();
+    } catch (err) {
+      appendConsole(null, "ERROR", "Engine install failed: " + err.message);
+      alert("Install failed: " + err.message);
+    }
+  }
+
+  async function loadCuratedRepos() {
+    $("ghRepoList").innerHTML = '<div class="empty-device">Loading curated GitHub tools...</div>';
+    try {
+      const list = await invokeHost("getCuratedRepos", {});
+      state.repos = list || [];
+      renderRepoList();
+    } catch (err) {
+      $("ghRepoList").innerHTML = '<div class="empty-device">' + escapeHtml(err.message) + '</div>';
+    }
+  }
+
+  async function searchRepos(query) {
+    $("ghRepoList").innerHTML = '<div class="empty-device">Searching GitHub for "' + escapeHtml(query) + '"...</div>';
+    try {
+      const list = await invokeHost("searchGitHubRepos", { query });
+      state.repos = list || [];
+      renderRepoList();
+    } catch (err) {
+      $("ghRepoList").innerHTML = '<div class="empty-device">' + escapeHtml(err.message) + '</div>';
+    }
+  }
+
+  function renderRepoList() {
+    const el = $("ghRepoList");
+    el.innerHTML = "";
+    if (!state.repos.length) {
+      el.innerHTML = '<div class="empty-device">No repositories found.</div>';
+      return;
+    }
+    state.repos.forEach(repo => {
+      const card = document.createElement("div");
+      card.className = "gh-item" + (repo.FullName === state.selectedRepoFullName ? " active" : "");
+      card.innerHTML =
+        '<div style="display:flex;justify-content:space-between;align-items:center;gap:6px;">' +
+          '<strong style="font-size:12px;">' + escapeHtml(repo.FullName) + '</strong>' +
+          '<span class="transport-tag">&#9733; ' + (repo.Stars || 0).toLocaleString() + '</span>' +
+        '</div>' +
+        '<div style="font-size:11px;color:var(--text-secondary);margin-top:4px;line-height:1.35;">' + escapeHtml(repo.Description || "") + '</div>' +
+        '<div style="font-size:10px;color:var(--text-muted);margin-top:4px;">' + escapeHtml(repo.Language || "") + (repo.Category ? ' &bull; ' + escapeHtml(repo.Category) : '') + '</div>';
+      card.onclick = () => selectRepo(repo);
+      el.appendChild(card);
+    });
+  }
+
+  async function selectRepo(repo) {
+    state.selectedRepoFullName = repo.FullName;
+    renderRepoList();
+    const detail = $("ghRepoDetail");
+    detail.innerHTML = '<div class="empty-device">Fetching releases for ' + escapeHtml(repo.FullName) + '...</div>';
+    try {
+      const rels = await invokeHost("getRepoReleases", { fullName: repo.FullName });
+      let html =
+        '<div style="display:flex;justify-content:space-between;align-items:center;gap:10px;">' +
+          '<div><h3 style="margin:0;font-size:15px;">' + escapeHtml(repo.FullName) + '</h3>' +
+          '<div style="font-size:11px;color:var(--text-secondary);margin-top:3px;">' + escapeHtml(repo.Description || "") + '</div></div>' +
+          '<button class="btn-mini" onclick="openExternal(\'' + escapeHtml(repo.HtmlUrl) + '\')">OPEN ON GITHUB</button>' +
+        '</div>';
+      if (!rels || !rels.length) {
+        html += '<div class="empty-device">No published GitHub Releases found for this repository.</div>';
+        detail.innerHTML = html;
+        return;
+      }
+      rels.slice(0, 4).forEach((rel, rIdx) => {
+        html += '<div class="tip-box"><div class="tip-title">' + escapeHtml(rel.TagName) + ' &mdash; ' + escapeHtml((rel.PublishedAt || "").slice(0, 10)) + '</div>';
+        if (!rel.Assets || !rel.Assets.length) {
+          html += '<div style="font-size:11px;color:var(--text-muted);">No binary assets attached.</div>';
+        } else {
+          html += '<div style="display:flex;flex-direction:column;gap:5px;margin-top:6px;">';
+          rel.Assets.forEach((a, aIdx) => {
+            const isApk = /\.apk$/i.test(a.Name);
+            const sizeMb = a.Size ? (a.Size / 1048576).toFixed(2) + " MB" : "";
+            html +=
+              '<div class="asset-row">' +
+                '<div><div style="font-size:11px;font-family:var(--font-mono);font-weight:700;">' + escapeHtml(a.Name) + '</div>' +
+                '<div style="font-size:10px;color:var(--text-muted);">' + sizeMb + '</div></div>' +
+                '<div style="display:flex;gap:5px;">' +
+                  '<button class="btn-mini" data-r="' + rIdx + '" data-a="' + aIdx + '" data-flash="0">DOWNLOAD</button>' +
+                  (isApk ? '<button class="btn-mini accent-outline" data-r="' + rIdx + '" data-a="' + aIdx + '" data-flash="1">INSTALL APK TO PHONE</button>' : '') +
+                '</div>' +
+              '</div>';
+          });
+          html += '</div>';
+        }
+        html += '</div>';
+      });
+      detail.innerHTML = html;
+      detail.querySelectorAll("[data-r]").forEach(btn => {
+        btn.onclick = async () => {
+          const r = rels[parseInt(btn.dataset.r, 10)];
+          const a = r.Assets[parseInt(btn.dataset.a, 10)];
+          const flash = btn.dataset.flash === "1";
+          if (flash && !state.selectedSerial) {
+            alert("Connect & select an Android device in Device Hub first to flash this APK.");
+            return;
+          }
+          try {
+            const out = await invokeHost("downloadGitHubAsset", {
+              downloadUrl: a.DownloadUrl,
+              fileName: a.Name,
+              flashToPhone: flash,
+              serial: state.selectedSerial
+            });
+            appendConsole(null, "GITHUB", "Done: " + (out.path || a.Name));
+          } catch (e) {
+            appendConsole(null, "ERROR", e.message);
+          }
+        };
+      });
+    } catch (err) {
+      detail.innerHTML = '<div class="empty-device">' + escapeHtml(err.message) + '</div>';
+    }
+  }
+
+  async function refreshDevices() {
+    try {
+      state.devices = await invokeHost("refreshDevices", {});
+      renderDevices();
+    } catch (err) {
+      appendConsole(null, "ERROR", err.message);
+    }
+  }
+
+  async function handleDroppedFiles(fileList) {
+    if (!fileList || fileList.length === 0) return;
+    if (!state.selectedSerial) {
+      appendConsole(null, "ERROR", "Select a connected Android device before pushing/installing files.");
+      return;
+    }
+    for (const file of Array.from(fileList)) {
+      try {
+        appendConsole(null, "ADB", "Preparing transfer: " + file.name + " (" + (file.size / 1048576).toFixed(2) + " MB)...");
+        const uploadId = await invokeHost("dropUploadStart", { fileName: file.name });
+        const chunkSize = 512 * 1024;
+        for (let offset = 0; offset < file.size; offset += chunkSize) {
+          const slice = file.slice(offset, Math.min(file.size, offset + chunkSize));
+          const buf = await slice.arrayBuffer();
+          const b64 = arrayBufferToBase64(buf);
+          await invokeHost("dropUploadChunk", { uploadId, base64: b64 });
+        }
+        await invokeHost("dropUploadFinish", { uploadId, serial: state.selectedSerial });
+      } catch (err) {
+        appendConsole(null, "ERROR", "Transfer failed for " + file.name + ": " + err.message);
+      }
+    }
+  }
+
+  function arrayBufferToBase64(buffer) {
+    const bytes = new Uint8Array(buffer);
+    let binary = "";
+    const step = 0x8000;
+    for (let i = 0; i < bytes.length; i += step) {
+      binary += String.fromCharCode.apply(null, bytes.subarray(i, i + step));
+    }
+    return btoa(binary);
+  }
+
+  function escapeHtml(str) {
+    return String(str || "")
+      .replace(/&/g, "&amp;")
+      .replace(/</g, "&lt;")
+      .replace(/>/g, "&gt;")
+      .replace(/"/g, "&quot;");
+  }
+
+  /* Bind UI Controls */
+  function bindEvents() {
+    document.querySelectorAll("#accentDots .color-dot").forEach(btn => {
+      btn.onclick = () => { applyAccent(btn.dataset.color); persistUiConfig(); };
+    });
+
+    document.querySelectorAll("#modeSwitch .mode-btn").forEach(btn => {
+      btn.onclick = () => { applyThemeMode(btn.dataset.mode); persistUiConfig(); };
+    });
+
+    $("langSelect").onchange = () => {
+      applyLanguage($("langSelect").value);
+      persistUiConfig();
+    };
+
+    document.querySelectorAll("#connTabs .seg-tab").forEach(btn => {
+      btn.onclick = () => {
+        document.querySelectorAll("#connTabs .seg-tab").forEach(b => b.classList.remove("active"));
+        btn.classList.add("active");
+        const isUsb = btn.dataset.conn === "usb";
+        $("usbTipPanel").classList.toggle("hidden", !isUsb);
+        $("wirelessPanel").classList.toggle("hidden", isUsb);
+      };
+    });
+
+    document.querySelectorAll("#sourceTabs .source-btn").forEach(btn => {
+      btn.onclick = () => { setCaptureSource(btn.dataset.source); persistUiConfig(); };
+    });
+
+    $("rngBitrate").oninput = () => {
+      $("bitrateVal").textContent = $("rngBitrate").value + "M";
+      updateCliPreview();
+    };
+
+    document.querySelectorAll("select, input[type='checkbox'], input[type='text']").forEach(el => {
+      if (el.id === "langSelect" || el.id === "txtGitHubSearch" || el.id === "txtGitHubToken") return;
+      el.addEventListener("change", () => {
+        syncAudioSubRow();
+        updateCliPreview();
+        persistUiConfig();
+      });
+    });
+
+    $("btnKillAdb").onclick = async () => {
+      try {
+        const res = await invokeHost("killAdb", {});
+        state.devices = (res && res.devices) || [];
+        renderDevices();
+      } catch (e) { appendConsole(null, "ERROR", e.message); }
+    };
+
+    $("btnRefreshDevices").onclick = refreshDevices;
+
+    $("btnEnableTcpIp").onclick = async () => {
+      try {
+        await invokeHost("enableTcpIp", { serial: state.selectedSerial, port: 5555 });
+      } catch (e) { appendConsole(null, "ERROR", e.message); }
+    };
+
+    $("btnWirelessConnect").onclick = async () => {
+      try {
+        const res = await invokeHost("connectWireless", { address: $("txtWirelessAddr").value });
+        if (res && res.devices) {
+          state.devices = res.devices;
+          renderDevices();
+        }
+      } catch (e) { appendConsole(null, "ERROR", e.message); }
+    };
+
+    $("btnWirelessPair").onclick = async () => {
+      try {
+        await invokeHost("pairWireless", {
+          address: $("txtPairAddr").value,
+          code: $("txtPairCode").value
+        });
+      } catch (e) { appendConsole(null, "ERROR", e.message); }
+    };
+
+    $("btnStartMission").onclick = async () => {
+      const opts = collectLaunchOptions();
+      try {
+        const session = await invokeHost("startMission", opts);
+        if (session) {
+          state.sessions.push(session);
+          renderSessions();
+        }
+      } catch (err) {
+        appendConsole(null, "ERROR", err.message);
+        if (!state.engineStatus.Ready) {
+          openGitHubModal("releases");
+        }
+      }
+    };
+
+    $("btnStopAll").onclick = async () => {
+      try {
+        state.sessions = await invokeHost("stopMission", { sessionId: "" }) || [];
+        renderSessions();
+      } catch (e) { appendConsole(null, "ERROR", e.message); }
+    };
+
+    $("btnListCameras").onclick = async () => {
+      try {
+        const out = await invokeHost("listCameras", { serial: state.selectedSerial });
+        appendConsole(null, "SCRCPY", out);
+      } catch (e) { appendConsole(null, "ERROR", e.message); }
+    };
+
+    $("btnListApps").onclick = async () => {
+      try {
+        const out = await invokeHost("listApps", { serial: state.selectedSerial });
+        appendConsole(null, "SCRCPY", out);
+      } catch (e) { appendConsole(null, "ERROR", e.message); }
+    };
+
+    $("btnCopyCli").onclick = () => {
+      navigator.clipboard.writeText($("cliPreviewText").textContent);
+      appendConsole(null, "SYSTEM", "Copied CLI command to clipboard.");
+    };
+
+    $("btnChangeRecordPath").onclick = async () => {
+      try {
+        const folder = await invokeHost("pickFolder", { initialPath: $("txtRecordPath").value, target: "record" });
+        if (folder) {
+          $("txtRecordPath").value = folder;
+          state.config.RecordPath = folder;
+        }
+      } catch (e) { appendConsole(null, "ERROR", e.message); }
+    };
+
+    document.querySelectorAll(".shortcut-tile").forEach(btn => {
+      btn.onclick = async () => {
+        try {
+          await invokeHost("shortcutAction", { serial: state.selectedSerial, key: btn.dataset.key });
+        } catch (e) { appendConsole(null, "ERROR", e.message); }
+      };
+    });
+
+    $("btnClearConsole").onclick = () => { $("consoleBody").innerHTML = ""; };
+    $("btnReport").onclick = () => invokeHost("exportReport", {}).catch(e => appendConsole(null, "ERROR", e.message));
+
+    $("btnOpenEngineFolder").onclick = () => invokeHost("openFolder", { path: state.engineStatus.EngineDir || "" });
+    $("btnRefreshAll").onclick = async () => {
+      state.engineStatus = await invokeHost("refreshEngine", {}) || state.engineStatus;
+      renderEngineStatus();
+      await refreshDevices();
+      loadScrcpyReleases(true);
+    };
+
+    /* Dropzone */
+    const dz = $("dropZone");
+    dz.onclick = () => invokeHost("pickAndFlashFile", { serial: state.selectedSerial }).catch(e => appendConsole(null, "ERROR", e.message));
+    window.addEventListener("dragover", e => e.preventDefault());
+    window.addEventListener("drop", e => e.preventDefault());
+    dz.addEventListener("dragover", e => { e.preventDefault(); dz.classList.add("dragover"); });
+    dz.addEventListener("dragleave", () => dz.classList.remove("dragover"));
+    dz.addEventListener("drop", e => {
+      e.preventDefault();
+      dz.classList.remove("dragover");
+      handleDroppedFiles(e.dataTransfer.files);
+    });
+
+    /* GitHub Hub Modal */
+    $("btnOpenGitHubHub").onclick = () => openGitHubModal("releases");
+    $("btnInspectGitHubEngine").onclick = () => openGitHubModal("releases");
+    $("btnCloseGitHubModal").onclick = () => $("githubModal").classList.remove("open");
+    $("githubModal").onclick = (e) => { if (e.target === $("githubModal")) $("githubModal").classList.remove("open"); };
+
+    document.querySelectorAll(".modal-tab").forEach(btn => {
+      btn.onclick = () => switchGitHubTab(btn.dataset.ghtab);
+    });
+    $("btnRefreshReleases").onclick = () => loadScrcpyReleases(false);
+    $("btnInstallLatest").onclick = () => {
+      if (!state.releases.length) return;
+      const latest = state.releases[0];
+      const win64 = findWin64Asset(latest);
+      if (!win64) { alert("No Windows x64 zip asset found on latest release."); return; }
+      installEngineFromRelease(win64.DownloadUrl, latest.TagName, latest.ExpectedWin64Sha256);
+    };
+    $("btnChooseEngineDir").onclick = async () => {
+      const folder = await invokeHost("pickFolder", { initialPath: state.engineStatus.EngineDir, target: "engine" });
+      if (folder) {
+        state.engineStatus = await invokeHost("refreshEngine", {});
+        renderEngineStatus();
+      }
+    };
+
+    $("btnGitHubSearch").onclick = () => searchRepos($("txtGitHubSearch").value);
+    $("txtGitHubSearch").onkeydown = (e) => { if (e.key === "Enter") searchRepos($("txtGitHubSearch").value); };
+    $("btnLoadCurated").onclick = loadCuratedRepos;
+    document.querySelectorAll(".chip-btn").forEach(btn => {
+      btn.onclick = () => {
+        $("txtGitHubSearch").value = btn.dataset.query;
+        searchRepos(btn.dataset.query);
+      };
+    });
+
+    $("btnSaveToken").onclick = async () => {
+      await invokeHost("saveConfig", { GitHubToken: $("txtGitHubToken").value.trim() });
+      appendConsole(null, "GITHUB", "GitHub token saved locally.");
+    };
+  }
+
+  async function init() {
+    bindEvents();
+    try {
+      const data = await invokeHost("init", {});
+      if (data) {
+        state.config = data.config || {};
+        state.engineStatus = data.engineStatus || {};
+        state.devices = data.devices || [];
+        state.sessions = data.sessions || [];
+        $("txtRecordPath").value = state.config.RecordPath || data.defaultRecordPath || "";
+        $("txtGitHubToken").value = state.config.GitHubToken || "";
+        applyAccent(state.config.AccentColor || "purple");
+        applyThemeMode(state.config.ThemeMode || "dark");
+        $("langSelect").value = state.config.Language || "en";
+        applyLanguage($("langSelect").value);
+        restoreUiSettings(state.config.UiSettings);
+        renderEngineStatus();
+        renderDevices();
+        renderSessions();
+        updateCliPreview();
+        if (!hasHostBridge()) {
+          appendConsole(null, "SYSTEM", "Browser preview mode active. Run dist\\ScrcpyGui.exe for live ADB, scrcpy mirroring, and GitHub engine installer.");
+        }
+      }
+    } catch (err) {
+      appendConsole(null, "ERROR", "Init error: " + err.message);
+    }
+    loadScrcpyReleases(true);
+  }
+
+  init();
+})();
+</script>
+</body>
+</html>
