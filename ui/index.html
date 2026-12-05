@@ -602,13 +602,15 @@
 
   .text-input {
     width: 100%;
+    height: 34px;
     background: var(--bg-input);
     border: 1px solid var(--border-strong);
     color: var(--text-primary);
     border-radius: 8px;
-    padding: 7px 10px;
+    padding: 0 11px;
     font-size: 11px;
     font-family: var(--font-mono);
+    line-height: 32px;
     outline: none;
     transition: border-color 0.15s;
   }
@@ -754,6 +756,7 @@
     gap: 8px;
     font-size: 11px;
     font-weight: 700;
+    line-height: 1.2;
     letter-spacing: 0.04em;
     color: var(--text-secondary);
     cursor: pointer;
@@ -761,6 +764,8 @@
   .chk-label input[type="checkbox"] {
     appearance: none;
     -webkit-appearance: none;
+    margin: 0;
+    flex-shrink: 0;
     width: 15px;
     height: 15px;
     border-radius: 4px;
@@ -839,6 +844,93 @@
     cursor: pointer;
   }
   .select-input:focus { border-color: var(--accent); }
+
+  /* Custom Flex Select Shell (pixel-perfect vertical centering across all OS/DPI) */
+  .select-shell {
+    position: relative;
+    width: 100%;
+    height: 34px;
+  }
+  .select-shell.is-lang {
+    width: auto;
+    min-width: 106px;
+    height: 34px;
+  }
+  .select-shell.is-sub {
+    width: auto;
+    min-width: 118px;
+    height: 26px;
+  }
+  .select-shell.is-disabled {
+    opacity: 0.5;
+    pointer-events: none;
+  }
+  .select-face {
+    width: 100%;
+    height: 100%;
+    background: var(--bg-input);
+    border: 1px solid var(--border);
+    color: var(--text-primary);
+    border-radius: 8px;
+    padding: 0 11px;
+    font-size: 12px;
+    font-weight: 600;
+    line-height: 1.4;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+    transition: border-color 0.15s, box-shadow 0.15s;
+    pointer-events: none;
+  }
+  .select-shell.is-lang .select-face {
+    background: var(--bg-card);
+    color: var(--text-secondary);
+    border-radius: 10px;
+    font-size: 11px;
+    letter-spacing: 0.04em;
+    padding: 0 10px;
+  }
+  .select-shell.is-sub .select-face {
+    font-size: 10px;
+    padding: 0 8px;
+    border-radius: 7px;
+  }
+  .select-face-text {
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    line-height: 1.4;
+    padding: 1px 0;
+  }
+  .select-chevron {
+    flex-shrink: 0;
+    color: var(--text-secondary);
+  }
+  .select-shell:hover .select-face {
+    border-color: var(--border-strong);
+  }
+  .select-shell:focus-within .select-face {
+    border-color: var(--accent);
+    box-shadow: 0 0 0 1px var(--accent-soft);
+  }
+  .select-shell select {
+    position: absolute;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+    margin: 0;
+    opacity: 0;
+    cursor: pointer;
+    z-index: 2;
+    font-size: 12px;
+    background: var(--bg-card);
+    color: var(--text-primary);
+  }
+  .select-shell select option {
+    background: var(--bg-card);
+    color: var(--text-primary);
+  }
 
   .contextual-bar {
     background: var(--bg-input);
@@ -2366,7 +2458,25 @@
         $("cliPreviewText").textContent = cmd;
       } catch {}
     } else {
-      $("cliPreviewText").textContent = "scrcpy.exe --video-codec=" + opts.codec.toLowerCase().replace(".", "") + " --video-bit-rate=" + opts.bitrateMbps + "M";
+      const parts = ["scrcpy.exe"];
+      if (opts.serial) parts.push('-s "' + opts.serial + '"');
+      if (opts.otgMode) {
+        parts.push("--otg");
+      } else {
+        if (opts.captureSource === "camera") parts.push("--video-source=camera");
+        else if (opts.captureSource === "desktop") parts.push(opts.virtualDisplaySize && opts.virtualDisplaySize !== "auto" ? "--new-display=" + opts.virtualDisplaySize : "--new-display");
+        if (opts.hidKeyboard) parts.push("--keyboard=uhid");
+        if (opts.hidMouse) parts.push("--mouse=uhid");
+        if (opts.resolution && opts.resolution !== "Original") parts.push("--max-size=" + opts.resolution);
+        parts.push("--video-codec=" + opts.codec.toLowerCase().replace(".", ""));
+        if (opts.fps && opts.fps !== "Unlimited") parts.push("--max-fps=" + opts.fps);
+        if (opts.rotation && opts.rotation !== "0°") parts.push("--orientation=" + opts.rotation.replace("°", ""));
+        if (opts.ignoreEncoderConstraints) parts.push("--ignore-video-encoder-constraints");
+        parts.push("--video-bit-rate=" + opts.bitrateMbps + "M");
+        if (!opts.forwardAudio) parts.push("--no-audio");
+        else if (opts.audioCodec && opts.audioCodec !== "AUTOMATIC") parts.push("--audio-codec=" + opts.audioCodec.toLowerCase());
+      }
+      $("cliPreviewText").textContent = parts.join(" ");
     }
   }
 
@@ -2411,6 +2521,7 @@
     if (typeof ui.rememberWindowPosition === "boolean") $("tglRememberPos").checked = ui.rememberWindowPosition;
     if (typeof ui.recordFeed === "boolean") $("tglRecordFeed").checked = ui.recordFeed;
     syncAudioSubRow();
+    syncAllSelectFaces();
   }
 
   function syncAudioSubRow() {
@@ -2419,6 +2530,46 @@
     $("audioSourceSubRow").style.opacity = enabled ? "1" : "0.4";
     $("selAudioCodec").disabled = !enabled;
     $("selAudioSource").disabled = !enabled;
+    syncAllSelectFaces();
+  }
+
+  function enhanceSelectBoxes() {
+    document.querySelectorAll("select.select-input, select.lang-select").forEach(sel => {
+      if (sel.parentElement && sel.parentElement.classList.contains("select-shell")) return;
+      const shell = document.createElement("div");
+      shell.className = "select-shell";
+      if (sel.classList.contains("lang-select")) shell.classList.add("is-lang");
+      if (sel.closest(".sub-audio-row")) shell.classList.add("is-sub");
+
+      const face = document.createElement("div");
+      face.className = "select-face";
+      const txt = document.createElement("span");
+      txt.className = "select-face-text";
+      face.appendChild(txt);
+      face.insertAdjacentHTML(
+        "beforeend",
+        '<svg class="select-chevron" width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><polyline points="6 9 12 15 18 9"/></svg>'
+      );
+
+      sel.parentNode.insertBefore(shell, sel);
+      shell.appendChild(face);
+      shell.appendChild(sel);
+      sel.addEventListener("change", () => syncSelectFace(sel));
+      syncSelectFace(sel);
+    });
+  }
+
+  function syncSelectFace(sel) {
+    if (!sel || !sel.parentElement || !sel.parentElement.classList.contains("select-shell")) return;
+    const shell = sel.parentElement;
+    const txt = shell.querySelector(".select-face-text");
+    const opt = sel.options[sel.selectedIndex];
+    if (txt) txt.textContent = opt ? opt.textContent : (sel.value || "");
+    shell.classList.toggle("is-disabled", !!sel.disabled);
+  }
+
+  function syncAllSelectFaces() {
+    document.querySelectorAll(".select-shell select").forEach(syncSelectFace);
   }
 
   function setCaptureSource(source) {
@@ -2989,6 +3140,7 @@
   }
 
   async function init() {
+    enhanceSelectBoxes();
     bindEvents();
     try {
       const data = await invokeHost("init", {});
@@ -3004,6 +3156,7 @@
         $("langSelect").value = state.config.Language || "en";
         applyLanguage($("langSelect").value);
         restoreUiSettings(state.config.UiSettings);
+        syncAllSelectFaces();
         renderEngineStatus();
         renderDevices();
         renderSessions();
