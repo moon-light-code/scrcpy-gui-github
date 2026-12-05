@@ -1,3 +1,7 @@
+param(
+    [string]$Version = "v4.2.0"
+)
+
 $ErrorActionPreference = "Stop"
 
 $Root = Split-Path -Parent $MyInvocation.MyCommand.Path
@@ -6,6 +10,7 @@ $UiFile = Join-Path $Root "ui\index.html"
 $LibDir = Join-Path $Root "lib\webview2"
 $DistDir = Join-Path $Root "dist"
 $OutExe = Join-Path $DistDir "ScrcpyGui.exe"
+$OutZip = Join-Path $DistDir "ScrcpyGui-win64-$Version.zip"
 $IconPath = Join-Path $SrcDir "app.ico"
 $Csc = "C:\Windows\Microsoft.NET\Framework64\v4.0.30319\csc.exe"
 
@@ -32,7 +37,6 @@ if (!(Test-Path $CoreDll) -or !(Test-Path $WpfDll) -or !(Test-Path $LoaderDll)) 
     Remove-Item $Nupkg, $PkgDir -Recurse -Force
 }
 
-# Generate a clean vector-rendered app icon (.ico) if missing
 if (!(Test-Path $IconPath)) {
     Add-Type -AssemblyName System.Drawing
     $bmp = New-Object System.Drawing.Bitmap 64, 64
@@ -84,10 +88,16 @@ $Args = @(
     "/resource:$LoaderDll,ScrcpyGui.lib.WebView2Loader.dll"
 ) + $CsFiles
 
-Write-Host "Compiling standalone ScrcpyGui.exe..." -ForegroundColor Green
+Write-Host "Compiling standalone ScrcpyGui.exe..." -ForegroundColor Cyan
 & $Csc @Args
 if ($LASTEXITCODE -ne 0) {
     throw "Compilation failed with exit code $LASTEXITCODE"
 }
 
-Write-Host "Build succeeded: $OutExe ($([math]::Round((Get-Item $OutExe).Length / 1KB, 1)) KB)" -ForegroundColor Green
+if (Test-Path $OutZip) { Remove-Item $OutZip -Force }
+Compress-Archive -Path $OutExe -DestinationPath $OutZip -Force
+$ExeHash = (Get-FileHash $OutExe -Algorithm SHA256).Hash.ToLowerInvariant()
+$ZipHash = (Get-FileHash $OutZip -Algorithm SHA256).Hash.ToLowerInvariant()
+
+Write-Host "Build EXE: $OutExe ($([math]::Round((Get-Item $OutExe).Length / 1KB, 1)) KB) [sha256: $ExeHash]" -ForegroundColor Green
+Write-Host "Release ZIP (EXE only): $OutZip ($([math]::Round((Get-Item $OutZip).Length / 1KB, 1)) KB) [sha256: $ZipHash]" -ForegroundColor Green
