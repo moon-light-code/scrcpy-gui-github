@@ -1,6 +1,6 @@
 <div align="center">
 
-# //SCRCPY GUI\\
+# /SCRCPY GUI\\
 
 **Modern standalone Windows desktop GUI for [Genymobile/scrcpy](https://github.com/Genymobile/scrcpy) with built-in GitHub release auto-updater, SHA-256 verification, Android APK/repo browser, and spinning neon UI.**
 
