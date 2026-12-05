@@ -19,20 +19,20 @@
 
 ## Windows Installation (EXE Only — No Python, Node.js, or Runtime Setup)
 
-### Option 1: One-Line Windows PowerShell Installer (Recommended)
-Run this in **PowerShell** to download the latest compiled release ZIP from `moon-light-code/scrcpy-gui-github`, verify its SHA-256 hash, extract `ScrcpyGui.exe` into `%LOCALAPPDATA%\moon-light-code\ScrcpyGui`, create Start Menu & Desktop shortcuts, and launch it:
-
-```powershell
-irm https://raw.githubusercontent.com/moon-light-code/scrcpy-gui-github/main/install.ps1 | iex
-```
-
-### Option 2: Portable Release ZIP Download
+### Option 1: Portable Release ZIP Download (Recommended)
 1. Open the [**GitHub Releases Page**](https://github.com/moon-light-code/scrcpy-gui-github/releases/latest).
 2. Download `ScrcpyGui-win64-v4.3.0.zip` (contains **only** the standalone signed `ScrcpyGui.exe` binary).
 3. Extract `ScrcpyGui.exe` anywhere and double-click to launch.
 4. Inside the app, click **GITHUB HUB** -> **INSTALL / UPDATE LATEST** to download and SHA-256 verify the latest `Genymobile/scrcpy` + `adb` engine automatically.
 
-> **Note on Windows SmartScreen:** `ScrcpyGui.exe` includes full Windows PE metadata (`Company: moon-light-code`), a DPI-aware UAC `asInvoker` manifest, and an Authenticode signature issued to `CN=moon-light-code`. Because this is a self-signed open-source certificate (not a paid commercial CA), downloading the `.zip` via a web browser may still trigger a SmartScreen "Unknown/Unrecognized app" prompt on external machines unless you install via **Option 1 (`install.ps1`)** or trust the public `moon-light-code.cer` certificate from CI artifacts.
+> **Note on Windows SmartScreen:** `ScrcpyGui.exe` includes full Windows PE metadata (`Company: moon-light-code`), a DPI-aware UAC `asInvoker` manifest, and an Authenticode signature issued to `CN=moon-light-code`. Because this is a self-signed open-source certificate (not a paid commercial CA), downloading the `.zip` via a web browser may still trigger a SmartScreen "Unknown publisher" prompt on external machines unless you unblock the `.zip` (Right-click -> Properties -> Unblock) or install via **Option 2 (`install.ps1`)**.
+
+### Option 2: One-Line Windows PowerShell Installer
+Run this in **PowerShell** to download the latest compiled release ZIP from `moon-light-code/scrcpy-gui-github`, verify its SHA-256 hash, extract `ScrcpyGui.exe` into `%LOCALAPPDATA%\moon-light-code\ScrcpyGui`, create Start Menu & Desktop shortcuts, and launch it:
+
+```powershell
+irm https://raw.githubusercontent.com/moon-light-code/scrcpy-gui-github/main/install.ps1 | iex
+```
 
 ### Option 3: Build Single EXE + ZIP from Source (Windows)
 Requires only Windows 10/11 (`.NET Framework 4.x` `csc.exe` is built into Windows; Microsoft Edge WebView2 NuGet libraries are fetched automatically by `build.ps1`):
