@@ -1,5 +1,5 @@
 param(
-    [string]$Version = "v4.2.0"
+    [string]$Version = "v4.3.0"
 )
 
 $ErrorActionPreference = "Stop"
@@ -11,7 +11,9 @@ $LibDir = Join-Path $Root "lib\webview2"
 $DistDir = Join-Path $Root "dist"
 $OutExe = Join-Path $DistDir "ScrcpyGui.exe"
 $OutZip = Join-Path $DistDir "ScrcpyGui-win64-$Version.zip"
+$OutCer = Join-Path $DistDir "moon-light-code.cer"
 $IconPath = Join-Path $SrcDir "app.ico"
+$ManifestPath = Join-Path $SrcDir "app.manifest"
 $Csc = "C:\Windows\Microsoft.NET\Framework64\v4.0.30319\csc.exe"
 
 if (!(Test-Path $Csc)) {
@@ -68,6 +70,7 @@ $Args = @(
     "/optimize+",
     "/out:$OutExe",
     "/win32icon:$IconPath",
+    "/win32manifest:$ManifestPath",
     "/reference:System.dll",
     "/reference:System.Core.dll",
     "/reference:System.Drawing.dll",
@@ -92,6 +95,43 @@ Write-Host "Compiling standalone ScrcpyGui.exe..." -ForegroundColor Cyan
 & $Csc @Args
 if ($LASTEXITCODE -ne 0) {
     throw "Compilation failed with exit code $LASTEXITCODE"
+}
+
+# Authenticode code-signing as CN=moon-light-code
+$Cert = Get-ChildItem Cert:\CurrentUser\My -CodeSigningCert -ErrorAction SilentlyContinue |
+    Where-Object { $_.Subject -like "*CN=moon-light-code*" -and $_.NotAfter -gt (Get-Date) } |
+    Select-Object -First 1
+
+if (!$Cert) {
+    Write-Host "Creating Authenticode CodeSigning certificate for CN=moon-light-code..." -ForegroundColor Cyan
+    $Cert = New-SelfSignedCertificate `
+        -Type CodeSigningCert `
+        -Subject "CN=moon-light-code, O=moon-light-code, OU=GitHub" `
+        -FriendlyName "moon-light-code Code Signing" `
+        -KeyExportPolicy Exportable `
+        -KeyLength 2048 `
+        -HashAlgorithm SHA256 `
+        -NotAfter (Get-Date).AddYears(5) `
+        -CertStoreLocation "Cert:\CurrentUser\My"
+}
+
+Export-Certificate -Cert $Cert -FilePath $OutCer -Force | Out-Null
+
+$Signed = $false
+foreach ($Ts in @("http://timestamp.digicert.com", "http://timestamp.sectigo.com")) {
+    try {
+        $sigRes = Set-AuthenticodeSignature -FilePath $OutExe -Certificate $Cert -HashAlgorithm SHA256 -TimestampServer $Ts -ErrorAction Stop
+        if ($sigRes.SignerCertificate) {
+            Write-Host "Signed ScrcpyGui.exe ($($sigRes.SignerCertificate.Subject)) with timestamp $Ts" -ForegroundColor Green
+            $Signed = $true
+            break
+        }
+    }
+    catch { }
+}
+if (!$Signed) {
+    $sigRes = Set-AuthenticodeSignature -FilePath $OutExe -Certificate $Cert -HashAlgorithm SHA256
+    Write-Host "Signed ScrcpyGui.exe ($($sigRes.SignerCertificate.Subject))" -ForegroundColor Green
 }
 
 if (Test-Path $OutZip) { Remove-Item $OutZip -Force }

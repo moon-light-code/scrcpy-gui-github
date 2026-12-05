@@ -28,9 +28,11 @@ irm https://raw.githubusercontent.com/moon-light-code/scrcpy-gui-github/main/ins
 
 ### Option 2: Portable Release ZIP Download
 1. Open the [**GitHub Releases Page**](https://github.com/moon-light-code/scrcpy-gui-github/releases/latest).
-2. Download `ScrcpyGui-win64-v4.2.0.zip` (contains **only** the standalone `ScrcpyGui.exe` binary).
+2. Download `ScrcpyGui-win64-v4.3.0.zip` (contains **only** the standalone signed `ScrcpyGui.exe` binary).
 3. Extract `ScrcpyGui.exe` anywhere and double-click to launch.
 4. Inside the app, click **GITHUB HUB** -> **INSTALL / UPDATE LATEST** to download and SHA-256 verify the latest `Genymobile/scrcpy` + `adb` engine automatically.
+
+> **Note on Windows SmartScreen:** `ScrcpyGui.exe` includes full Windows PE metadata (`Company: moon-light-code`), a DPI-aware UAC `asInvoker` manifest, and an Authenticode signature issued to `CN=moon-light-code`. Because this is a self-signed open-source certificate (not a paid commercial CA), downloading the `.zip` via a web browser may still trigger a SmartScreen "Unknown/Unrecognized app" prompt on external machines unless you install via **Option 1 (`install.ps1`)** or trust the public `moon-light-code.cer` certificate from CI artifacts.
 
 ### Option 3: Build Single EXE + ZIP from Source (Windows)
 Requires only Windows 10/11 (`.NET Framework 4.x` `csc.exe` is built into Windows; Microsoft Edge WebView2 NuGet libraries are fetched automatically by `build.ps1`):
@@ -39,7 +41,7 @@ Requires only Windows 10/11 (`.NET Framework 4.x` `csc.exe` is built into Window
 powershell -ExecutionPolicy Bypass -File .\build.ps1
 ```
 
-Outputs `dist\ScrcpyGui.exe` and `dist\ScrcpyGui-win64-v4.2.0.zip` (containing only `ScrcpyGui.exe`).
+Outputs signed `dist\ScrcpyGui.exe`, `dist\moon-light-code.cer`, and `dist\ScrcpyGui-win64-v4.3.0.zip` (containing only `ScrcpyGui.exe`).
 
 ---
 

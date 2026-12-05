@@ -10,7 +10,7 @@ $Repo = "moon-light-code/scrcpy-gui-github"
 $ApiUrl = "https://api.github.com/repos/$Repo/releases/latest"
 
 Write-Host "Fetching latest SCRCPY GUI release from github.com/$Repo..." -ForegroundColor Cyan
-$Release = Invoke-RestMethod -Uri $ApiUrl -Headers @{ "User-Agent" = "ScrcpyGui-Installer/1.0" }
+$Release = Invoke-RestMethod -Uri $ApiUrl -Headers @{ "User-Agent" = "ScrcpyGui-Installer/1.1" }
 $ZipAsset = $Release.assets | Where-Object { $_.name -match "^ScrcpyGui-win64.*\.zip$" } | Select-Object -First 1
 
 if (!$ZipAsset) {
@@ -43,6 +43,12 @@ if (!(Test-Path $ExePath)) {
     throw "ScrcpyGui.exe was not found in extracted package."
 }
 
+Unblock-File -Path $ExePath -ErrorAction SilentlyContinue
+$Sig = Get-AuthenticodeSignature -FilePath $ExePath
+if ($Sig.SignerCertificate) {
+    Write-Host "Binary Signature: $($Sig.SignerCertificate.Subject) [$($Sig.Status)]" -ForegroundColor Cyan
+}
+
 # Create Start Menu & Desktop shortcuts
 try {
     $WshShell = New-Object -ComObject WScript.Shell
@@ -56,7 +62,7 @@ try {
         $Shortcut = $WshShell.CreateShortcut($LinkPath)
         $Shortcut.TargetPath = $ExePath
         $Shortcut.WorkingDirectory = $InstallDir
-        $Shortcut.Description = "SCRCPY GUI // GitHub Edition"
+        $Shortcut.Description = "SCRCPY GUI // GitHub Edition (moon-light-code)"
         $Shortcut.Save()
     }
     Write-Host "Created Start Menu & Desktop shortcuts." -ForegroundColor Green
