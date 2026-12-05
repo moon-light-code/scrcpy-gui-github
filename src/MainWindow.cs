@@ -36,10 +36,10 @@ namespace ScrcpyGui
         public MainWindow()
         {
             Title = "SCRCPY GUI // GitHub Edition";
-            Width = 1360;
-            Height = 860;
-            MinWidth = 1040;
-            MinHeight = 680;
+            Width = Math.Min(1360, SystemParameters.WorkArea.Width - 20);
+            Height = Math.Min(860, SystemParameters.WorkArea.Height - 20);
+            MinWidth = 460;
+            MinHeight = 460;
             WindowStartupLocation = WindowStartupLocation.CenterScreen;
             Background = System.Windows.Media.Brushes.Black;
 
@@ -348,7 +348,7 @@ namespace ScrcpyGui
                     }
                     return new Dictionary<string, object>
                     {
-                        { "appVersion", "V4.2.0" },
+                        { "appVersion", "V4.3.0" },
                         { "config", _config },
                         { "engineStatus", status },
                         { "devices", devices },
