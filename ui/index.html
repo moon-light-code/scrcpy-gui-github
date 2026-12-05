@@ -338,10 +338,11 @@
   /* Main 3-Column Grid */
   .main-grid {
     display: grid;
-    grid-template-columns: 285px 1fr 315px;
+    grid-template-columns: minmax(250px, 285px) minmax(0, 1fr) minmax(275px, 315px);
     gap: 14px;
     flex: 1;
     min-height: 0;
+    min-width: 0;
   }
 
   .col {
@@ -349,6 +350,7 @@
     flex-direction: column;
     gap: 12px;
     min-height: 0;
+    min-width: 0;
   }
 
   @property --neon-angle {
@@ -364,6 +366,7 @@
 
   .card {
     position: relative;
+    min-width: 0;
     background:
       linear-gradient(var(--bg-card), var(--bg-card)) padding-box,
       conic-gradient(
@@ -809,19 +812,22 @@
 
   .config-grid-3 {
     display: grid;
-    grid-template-columns: repeat(3, 1fr);
+    grid-template-columns: repeat(3, minmax(0, 1fr));
     gap: 10px;
+    min-width: 0;
   }
   .config-grid-2 {
     display: grid;
-    grid-template-columns: repeat(2, 1fr);
+    grid-template-columns: repeat(2, minmax(0, 1fr));
     gap: 10px;
+    min-width: 0;
   }
 
   .field {
     display: flex;
     flex-direction: column;
     gap: 5px;
+    min-width: 0;
   }
   .field-label {
     font-size: 10px;
@@ -990,8 +996,13 @@
     align-items: center;
     justify-content: space-between;
     gap: 8px;
+    min-width: 0;
+    max-width: 100%;
+    overflow: hidden;
   }
   .cli-preview span {
+    flex: 1;
+    min-width: 0;
     white-space: nowrap;
     overflow: hidden;
     text-overflow: ellipsis;
@@ -1129,6 +1140,7 @@
     justify-content: space-between;
     gap: 8px;
     min-height: 24px;
+    min-width: 0;
   }
 
   .toggle-left {
@@ -1139,6 +1151,12 @@
     font-weight: 700;
     letter-spacing: 0.04em;
     color: var(--text-secondary);
+    min-width: 0;
+  }
+  .toggle-left span:first-of-type {
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
   }
   .toggle-left svg { color: var(--text-muted); flex-shrink: 0; }
   .toggle-left.active-text { color: var(--text-primary); }
@@ -1453,30 +1471,66 @@
 
   .hidden { display: none !important; }
 
-  @media (max-width: 1180px) {
-    .main-grid {
-      grid-template-columns: 245px 1fr 270px;
-      gap: 10px;
+  @media (max-height: 820px), (max-width: 1120px) {
+    html, body {
+      overflow-x: hidden;
+      overflow-y: auto;
     }
-    .topbar {
-      grid-template-columns: auto 1fr auto;
+    .app-shell {
+      height: auto;
+      min-height: 100vh;
+    }
+    .console-card {
+      min-height: 165px;
+    }
+    .behavior-card {
+      overflow-y: visible;
     }
   }
 
-  @media (max-width: 960px) {
-    html, body { overflow-y: auto; }
-    .app-shell { height: auto; min-height: 100vh; }
+  @media (max-width: 1180px) {
+    .main-grid {
+      grid-template-columns: minmax(225px, 250px) minmax(0, 1fr) minmax(245px, 280px);
+      gap: 10px;
+    }
     .topbar {
       display: flex;
       flex-wrap: wrap;
       justify-content: space-between;
+      gap: 8px;
     }
-    .topbar-center { order: -1; width: 100%; margin-bottom: 4px; }
+    .topbar-center {
+      order: -1;
+      width: 100%;
+    }
+  }
+
+  @media (max-width: 980px) {
     .main-grid {
-      grid-template-columns: 1fr;
+      grid-template-columns: minmax(235px, 0.9fr) minmax(0, 1.35fr);
+    }
+    .main-grid > .col:last-child {
+      grid-column: 1 / -1;
+      display: grid;
+      grid-template-columns: minmax(0, 1.45fr) minmax(240px, 1fr);
+      gap: 12px;
+      align-items: stretch;
     }
     .gh-split {
       grid-template-columns: 1fr;
+    }
+  }
+
+  @media (max-width: 720px) {
+    .main-grid,
+    .main-grid > .col:last-child {
+      grid-template-columns: minmax(0, 1fr);
+    }
+    .config-grid-3 {
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+    }
+    .config-grid-2 {
+      grid-template-columns: minmax(0, 1fr);
     }
   }
 </style>
@@ -2228,7 +2282,7 @@
   async function browserFallbackRpc(action, payload) {
     if (action === "init") {
       return {
-        appVersion: "V4.2.0",
+        appVersion: "V4.3.0",
         config: { AccentColor: "purple", ThemeMode: "dark", Language: "en", RecordPath: "C:\\Users\\eyank\\Videos", RememberWindowPosition: true },
         engineStatus: { Ready: false, Version: "Browser Preview", EngineDir: "Web Preview" },
         devices: [],
