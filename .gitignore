@@ -1,0 +1,10 @@
+dist/
+engine/
+lib/
+*.user
+*.exe
+*.dll
+src/app.ico
+.vs/
+bin/
+obj/
